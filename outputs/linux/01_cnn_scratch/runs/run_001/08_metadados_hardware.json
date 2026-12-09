@@ -1,0 +1,10 @@
+{
+    "sistema_operacional": "Linux",
+    "versao_so": "7.0.0-38-generic",
+    "arquitetura": "x86_64",
+    "processador": "x86_64",
+    "cpus_disponiveis": 8,
+    "versao_pytorch": "2.15.0+cu132",
+    "cuda_disponivel": false,
+    "gpu_nome": "N/A (Execução em CPU)"
+}

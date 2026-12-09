@@ -1,0 +1,11 @@
+{
+    "modelo": "MobileNetV2 - Transfer Learning",
+    "tempo_total_segundos": 1023.18,
+    "tempo_total_minutos": 17.05,
+    "tempo_medio_por_epoca_segundos": 102.32,
+    "melhor_acuracia_validacao_pct": 89.5,
+    "melhor_epoca": 10,
+    "epocas_totais": 10,
+    "learning_rate": 0.001,
+    "batch_size": 32
+}

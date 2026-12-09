@@ -1,0 +1,123 @@
+{
+    "projeto": "Teste externo padronizado da CNN",
+    "dataset_externo": "shashwat12a/wild-cats-dataset",
+    "seed": 42,
+    "dispositivo": "cpu",
+    "modelo": "outputs\\windows\\01_cnn_scratch\\runs\\run_001\\melhor_modelo.pt",
+    "resultados": {
+        "desenvolvimento": {
+            "indicadores": {
+                "total_imagens": 5,
+                "confianca_media_percentual": 71.06,
+                "total_classes_comparaveis": 5,
+                "acertos": 3,
+                "erros": 2,
+                "acuracia_percentual": 60.0
+            },
+            "inferencias": [
+                {
+                    "origem": "desenvolvimento",
+                    "arquivo": "dados_reorganizados\\test\\OCELOT\\113.jpg",
+                    "classe_real": "OCELOT",
+                    "classe_predita": "OCELOT",
+                    "confianca_percentual": 87.92,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "desenvolvimento",
+                    "arquivo": "dados_reorganizados\\test\\CARACAL\\044.jpg",
+                    "classe_real": "CARACAL",
+                    "classe_predita": "CARACAL",
+                    "confianca_percentual": 82.39,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "desenvolvimento",
+                    "arquivo": "dados_reorganizados\\test\\AFRICAN LEOPARD\\024.jpg",
+                    "classe_real": "AFRICAN LEOPARD",
+                    "classe_predita": "AFRICAN LEOPARD",
+                    "confianca_percentual": 56.53,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "desenvolvimento",
+                    "arquivo": "dados_reorganizados\\test\\PUMA\\126.jpg",
+                    "classe_real": "PUMA",
+                    "classe_predita": "CARACAL",
+                    "confianca_percentual": 84.07,
+                    "classes_compativeis": true,
+                    "acertou": false
+                },
+                {
+                    "origem": "desenvolvimento",
+                    "arquivo": "dados_reorganizados\\test\\CHEETAH\\151.jpg",
+                    "classe_real": "CHEETAH",
+                    "classe_predita": "JAGUAR",
+                    "confianca_percentual": 44.37,
+                    "classes_compativeis": true,
+                    "acertou": false
+                }
+            ]
+        },
+        "mundo_real_padronizado": {
+            "indicadores": {
+                "total_imagens": 5,
+                "confianca_media_percentual": 81.23,
+                "total_classes_comparaveis": 3,
+                "acertos": 3,
+                "erros": 0,
+                "acuracia_percentual": 100.0
+            },
+            "inferencias": [
+                {
+                    "origem": "mundo_real_padronizado",
+                    "arquivo": "dataset_externo\\jaguar\\Image_21.jpg",
+                    "classe_real": "jaguar",
+                    "classe_predita": "JAGUAR",
+                    "confianca_percentual": 87.31,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "mundo_real_padronizado",
+                    "arquivo": "dataset_externo\\jaguar\\Image_17.jpg",
+                    "classe_real": "jaguar",
+                    "classe_predita": "JAGUAR",
+                    "confianca_percentual": 95.82,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "mundo_real_padronizado",
+                    "arquivo": "dataset_externo\\cougar\\Image_22.jpg",
+                    "classe_real": "cougar",
+                    "classe_predita": "PUMA",
+                    "confianca_percentual": 71.36,
+                    "classes_compativeis": false,
+                    "acertou": null
+                },
+                {
+                    "origem": "mundo_real_padronizado",
+                    "arquivo": "dataset_externo\\tiger\\Image_4.jpg",
+                    "classe_real": "tiger",
+                    "classe_predita": "TIGER",
+                    "confianca_percentual": 99.97,
+                    "classes_compativeis": true,
+                    "acertou": true
+                },
+                {
+                    "origem": "mundo_real_padronizado",
+                    "arquivo": "dataset_externo\\cougar\\Image_13.jpg",
+                    "classe_real": "cougar",
+                    "classe_predita": "PUMA",
+                    "confianca_percentual": 51.69,
+                    "classes_compativeis": false,
+                    "acertou": null
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "ambiente": "windows",
+    "resultados_por_abordagem": {
+        "CNN From Scratch": {
+            "tempo_total_segundos": 2409.94,
+            "tempo_total_minutos": 40.17,
+            "tempo_medio_por_epoca_segundos": 120.5,
+            "epocas_executadas": 20,
+            "melhor_epoca": 17,
+            "learning_rate": 0.001,
+            "batch_size": 32,
+            "melhor_acuracia_validacao_pct": 79.41
+        },
+        "Transfer Learning": {
+            "modelo": "MobileNetV2 - Transfer Learning",
+            "tempo_total_segundos": 1369.81,
+            "tempo_total_minutos": 22.83,
+            "tempo_medio_por_epoca_segundos": 136.98,
+            "melhor_acuracia_validacao_pct": 90.34,
+            "melhor_epoca": 5,
+            "epocas_totais": 10,
+            "learning_rate": 0.001,
+            "batch_size": 32
+        },
+        "Fine-Tuning": {
+            "modelo": "MobileNetV2 - Fine-Tuning",
+            "tempo_total_segundos": 1647.12,
+            "tempo_total_minutos": 27.45,
+            "melhor_acuracia_validacao_pct": 94.96,
+            "melhor_epoca": 10,
+            "epocas_totais": 10,
+            "learning_rate": 0.0001,
+            "batch_size": 32
+        }
+    },
+    "status": "consolidação dinâmica executada com sucesso"
+}
