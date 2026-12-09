@@ -1,0 +1,27 @@
+﻿# ambientes virtuais e caches Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Configuracoes locais de editor
+.vscode/settings.json
+
+# datasets, pesos de modelos e arquivos gerados pesados
+dados_reorganizados/
+dataset_externo/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# credenciais, tokens e arquivos locais sensiveis
+.env
+.env.*
+*.pem
+*.key
+secrets*
