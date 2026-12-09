@@ -1,0 +1,107 @@
+{
+    "total_imagens": 254,
+    "total_acertos": 200,
+    "acuracia_teste_pct": 78.74,
+    "macro_avg": {
+        "precisao": 80.05,
+        "recall": 78.8,
+        "f1": 78.92
+    },
+    "weighted_avg": {
+        "precisao": 79.92,
+        "recall": 78.74,
+        "f1": 78.84
+    },
+    "especies": [
+        {
+            "especie": "AFRICAN LEOPARD",
+            "suporte": 26,
+            "acertos": 18,
+            "precisao": 66.67,
+            "recall": 69.23,
+            "f1": 67.92,
+            "confusao": "6 → JAGUAR (23.1%), 1 → CHEETAH (3.8%)"
+        },
+        {
+            "especie": "CARACAL",
+            "suporte": 26,
+            "acertos": 22,
+            "precisao": 75.86,
+            "recall": 84.62,
+            "f1": 80.0,
+            "confusao": "3 → PUMA (11.5%), 1 → LIONS (3.8%)"
+        },
+        {
+            "especie": "CHEETAH",
+            "suporte": 25,
+            "acertos": 18,
+            "precisao": 90.0,
+            "recall": 72.0,
+            "f1": 80.0,
+            "confusao": "3 → AFRICAN LEOPARD (12.0%), 2 → JAGUAR (8.0%)"
+        },
+        {
+            "especie": "CLOUDED LEOPARD",
+            "suporte": 25,
+            "acertos": 16,
+            "precisao": 84.21,
+            "recall": 64.0,
+            "f1": 72.73,
+            "confusao": "5 → JAGUAR (20.0%), 2 → OCELOT (8.0%)"
+        },
+        {
+            "especie": "JAGUAR",
+            "suporte": 26,
+            "acertos": 20,
+            "precisao": 58.82,
+            "recall": 76.92,
+            "f1": 66.67,
+            "confusao": "5 → AFRICAN LEOPARD (19.2%), 1 → OCELOT (3.8%)"
+        },
+        {
+            "especie": "LIONS",
+            "suporte": 25,
+            "acertos": 18,
+            "precisao": 85.71,
+            "recall": 72.0,
+            "f1": 78.26,
+            "confusao": "4 → PUMA (16.0%), 2 → CARACAL (8.0%)"
+        },
+        {
+            "especie": "OCELOT",
+            "suporte": 25,
+            "acertos": 22,
+            "precisao": 88.0,
+            "recall": 88.0,
+            "f1": 88.0,
+            "confusao": "1 → AFRICAN LEOPARD (4.0%), 1 → CLOUDED LEOPARD (4.0%)"
+        },
+        {
+            "especie": "PUMA",
+            "suporte": 26,
+            "acertos": 19,
+            "precisao": 73.08,
+            "recall": 73.08,
+            "f1": 73.08,
+            "confusao": "4 → CARACAL (15.4%), 2 → LIONS (7.7%)"
+        },
+        {
+            "especie": "SNOW LEOPARD",
+            "suporte": 24,
+            "acertos": 23,
+            "precisao": 82.14,
+            "recall": 95.83,
+            "f1": 88.46,
+            "confusao": "1 → CHEETAH (4.2%)"
+        },
+        {
+            "especie": "TIGER",
+            "suporte": 26,
+            "acertos": 24,
+            "precisao": 96.0,
+            "recall": 92.31,
+            "f1": 94.12,
+            "confusao": "1 → CARACAL (3.8%), 1 → SNOW LEOPARD (3.8%)"
+        }
+    ]
+}

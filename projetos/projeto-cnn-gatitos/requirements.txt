@@ -1,0 +1,20 @@
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+# frameworks de deep learning (pytorch + cuda 12.1)
+torch>=2.5.1
+torchvision>=0.20.1
+
+# manipulação de dados e processamento de imagens
+numpy>=1.26.0
+pillow>=10.0.0
+kagglehub>=0.3.0
+
+# avaliação estatística e métricas de aprendizado de máquina
+scikit-learn>=1.5.0
+
+# visualização de dados e gráficos
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# interface web interativa
+streamlit>=1.38.0

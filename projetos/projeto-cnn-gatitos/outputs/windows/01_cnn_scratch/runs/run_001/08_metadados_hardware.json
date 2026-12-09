@@ -1,0 +1,10 @@
+{
+    "sistema_operacional": "Windows",
+    "versao_so": "11",
+    "arquitetura": "AMD64",
+    "processador": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+    "cpus_disponiveis": 8,
+    "versao_pytorch": "2.15.0+cpu",
+    "cuda_disponivel": false,
+    "gpu_nome": "N/A (Execução em CPU)"
+}

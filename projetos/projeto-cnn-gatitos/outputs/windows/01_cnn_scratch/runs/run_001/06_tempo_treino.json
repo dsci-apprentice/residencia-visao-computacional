@@ -1,0 +1,10 @@
+{
+    "tempo_total_segundos": 2409.94,
+    "tempo_total_minutos": 40.17,
+    "tempo_medio_por_epoca_segundos": 120.5,
+    "epocas_executadas": 20,
+    "melhor_epoca": 17,
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "melhor_acuracia_validacao_pct": 79.41
+}
