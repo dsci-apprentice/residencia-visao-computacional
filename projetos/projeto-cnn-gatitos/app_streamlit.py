@@ -12,11 +12,13 @@ st.set_page_config(
     layout="wide",
 )
 
-GITHUB_PAGES_URL = "https://dsci-apprentice.github.io/projeto-cnn-gatitos/"
+BASE_DIR = Path(__file__).resolve().parent
+
+GITHUB_PAGES_URL = "https://dsci-apprentice.github.io/residencia-visao-computacional/"
 
 CHECKPOINTS_PADRAO = [
-    Path("outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth"),
-    Path("outputs/linux/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth"),
+    BASE_DIR / "outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth",
+    BASE_DIR / "outputs/linux/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth",
 ]
 
 CLASSES_PADRAO = [
@@ -33,10 +35,31 @@ CLASSES_PADRAO = [
 ]
 
 PASTAS_CLASSES_CANDIDATAS = [
-    Path("dados_reorganizados/train"),
+    BASE_DIR / "dados_reorganizados/train",
     Path.home()
     / ".cache/kagglehub/datasets/gpiosenka/cats-in-the-wild-image-classification/versions/1/train",
 ]
+
+
+def descobrir_checkpoints() -> list[str]:
+    encontrados: list[Path] = []
+    vistos: set[str] = set()
+
+    for candidato in CHECKPOINTS_PADRAO:
+        resolvido = str(candidato.resolve())
+        if candidato.exists() and candidato.is_file() and resolvido not in vistos:
+            vistos.add(resolvido)
+            encontrados.append(candidato)
+
+    pasta_outputs = BASE_DIR / "outputs"
+    if pasta_outputs.exists() and pasta_outputs.is_dir():
+        for pth in sorted(pasta_outputs.rglob("*.pth")):
+            resolvido = str(pth.resolve())
+            if pth.is_file() and resolvido not in vistos:
+                vistos.add(resolvido)
+                encontrados.append(pth)
+
+    return [str(p) for p in encontrados]
 
 
 def descobrir_classes_em_pasta(caminho_pasta: str) -> list[str] | None:
@@ -75,6 +98,23 @@ def extrair_acuracia_referencia(dados_json: dict | None) -> str | None:
         if isinstance(valor, (int, float)):
             pct = valor * 100 if valor <= 1.0 else valor
             return f"{pct:.2f}%"
+    return None
+
+
+def inferir_num_classes_checkpoint(caminho_checkpoint: str) -> int | None:
+    ckpt_path = Path(caminho_checkpoint)
+    if not ckpt_path.exists() or not ckpt_path.is_file():
+        return None
+    try:
+        estado = torch.load(ckpt_path, map_location="cpu")
+        if isinstance(estado, dict) and "model_state_dict" in estado:
+            estado = estado["model_state_dict"]
+        if isinstance(estado, dict):
+            for chave, tensor in estado.items():
+                if chave.endswith("classifier.1.weight") and hasattr(tensor, "shape"):
+                    return int(tensor.shape[0])
+    except Exception:
+        return None
     return None
 
 
@@ -123,7 +163,7 @@ st.caption(
     f"[Relatórios no GitHub Pages]({GITHUB_PAGES_URL})"
 )
 
-checkpoints_existentes = [str(p) for p in CHECKPOINTS_PADRAO if p.exists()]
+checkpoints_existentes = descobrir_checkpoints()
 with st.sidebar:
     st.header("Parâmetros Experimentais")
     if checkpoints_existentes:
@@ -134,18 +174,28 @@ with st.sidebar:
             value=str(CHECKPOINTS_PADRAO[0]),
         )
 
+    num_classes_ckpt = inferir_num_classes_checkpoint(ckpt_escolhido)
+    num_classes_esperado = num_classes_ckpt if num_classes_ckpt else len(CLASSES_PADRAO)
+
     st.subheader("Origem dinâmica das classes")
     pasta_classes_input = st.text_input(
         "Pasta com subpastas de classes (opcional)",
         value=pasta_padrao_existente(),
     )
     classes_detectadas = descobrir_classes_em_pasta(pasta_classes_input)
-    classes_base = classes_detectadas if classes_detectadas else CLASSES_PADRAO
+    if classes_detectadas:
+        classes_base = classes_detectadas
+    elif num_classes_esperado == len(CLASSES_PADRAO):
+        classes_base = CLASSES_PADRAO
+    else:
+        classes_base = [f"CLASSE_{i}" for i in range(num_classes_esperado)]
 
     if classes_detectadas:
         st.caption(f"Origem dinâmica ativa: {pasta_classes_input}")
     else:
-        st.caption("Origem dinâmica indisponível; usando lista padrão das 10 classes.")
+        st.caption(
+            f"Origem dinâmica indisponível; usando lista padrão de {len(classes_base)} classes."
+        )
 
     texto_classes = st.text_area(
         "Classes ativas (uma por linha, na ordem do treino)",
@@ -154,8 +204,14 @@ with st.sidebar:
     )
     classes = [linha.strip() for linha in texto_classes.splitlines() if linha.strip()]
 
-if len(classes) != 10:
-    st.warning(f"Configure exatamente 10 classes na barra lateral (atualmente: {len(classes)}).")
+if not classes:
+    st.warning("Configure ao menos uma classe na barra lateral.")
+    st.stop()
+
+if num_classes_ckpt is not None and len(classes) != num_classes_ckpt:
+    st.warning(
+        f"O checkpoint espera {num_classes_ckpt} classes, mas há {len(classes)} configuradas."
+    )
     st.stop()
 
 if not Path(ckpt_escolhido).exists():
@@ -188,7 +244,7 @@ if arquivo is not None:
     with col_dir:
         resultados = prever_imagem(imagem_rgb, modelo, device, classes)
         top1_classe, top1_prob = resultados[0]
-        top2_classe, top2_prob = resultados[1]
+        top2_classe, top2_prob = resultados[1] if len(resultados) > 1 else ("—", 0.0)
         margem_top1_top2 = (top1_prob - top2_prob) * 100
 
         st.subheader("Diagnóstico da Predição")
