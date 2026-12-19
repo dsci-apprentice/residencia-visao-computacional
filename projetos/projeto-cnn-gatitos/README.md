@@ -25,7 +25,7 @@ Todos os caminhos abaixo são relativos à pasta `projetos/projeto-cnn-gatitos/`
 ```text
 projeto-cnn-gatitos/
 ├── 01_explorar_dataset.py             # Inspeção do dataset e caracterização visual
-├── 02_redividir_dados.py              # Particionamento estratificado (train / valid)
+├── 02_redividir_dados.py              # Divisão por espécie em train / valid / test
 ├── 03_data_augmentation.py            # Estratégias de aumento e pré-processamento
 ├── 04_carregamento_dataset.py         # DataLoaders e pipeline de tensores PyTorch
 ├── 05_modelo_cnn.py                   # Arquitetura CNN baseline (treinamento do zero)
@@ -40,7 +40,7 @@ projeto-cnn-gatitos/
 ├── index.html                         # Portal de acesso aos relatórios
 ├── outputs/                           # Checkpoints, gráficos e métricas por sistema operacional
 ├── relatorios/                        # Relatórios técnicos em HTML e JSON
-├── dados_reorganizados/               # Gerada pelo 02 (não versionada)
+├── dados_reorganizados/               # Gerada pelo 02: train/, valid/ e test/ (não versionada)
 ├── venv/                              # Ambiente virtual local (não versionado)
 └── requirements.txt                   # Dependências do ambiente
 ```
@@ -98,23 +98,35 @@ As execuções foram feitas separadamente, então a diferença pode vir do hardw
 
 ### Modelo de referência
 
-A estratégia **MobileNetV2 com Fine-Tuning** é o modelo usado na aplicação de inferência. Para o desempenho em dados não usados na seleção, veja a seção de limitações.
+A estratégia **MobileNetV2 com Fine-Tuning** é o modelo usado na aplicação de inferência. Não há, no repositório, uma avaliação em conjunto de teste para esse modelo. Veja a seção 6.
 
 ## 4. Como reproduzir
 
-Os passos abaixo assumem o ambiente da seção 2 ativado.
+Execute os passos a seguir a partir da pasta do projeto (`projetos/projeto-cnn-gatitos`), com o ambiente da seção 2 ativado. Os scripts usam caminhos relativos à pasta de execução.
 
-**1. Obter o dataset.** Baixe `gpiosenka/cats-in-the-wild-image-classification` no Kaggle.
+**1. Instalar o `kagglehub`.** O script de divisão baixa o dataset por essa biblioteca.
 
-**2. Gerar `dados_reorganizados/`.** Execute `02_redividir_dados.py`. Antes, confira as pastas de entrada e saída no início do script. Ao final, a pasta `dados_reorganizados/` deve conter as subpastas `train/` e `valid/`, com uma pasta por espécie, que é o formato esperado pelo treino.
+```bash
+pip install kagglehub
+```
 
-**3. Treinar o Fine-Tuning.** Execute a partir da pasta do projeto:
+**2. Gerar `dados_reorganizados/`.**
+
+```bash
+python 02_redividir_dados.py
+```
+
+O script baixa o dataset `gpiosenka/cats-in-the-wild-image-classification` para o cache do kagglehub, o que pode exigir credenciais do Kaggle. Em seguida, reúne as imagens de cada espécie e as divide em 80% para treino, 10% para validação e 10% para teste. As cópias vão para `dados_reorganizados/train/`, `valid/` e `test/`.
+
+Se `dados_reorganizados/` já existir, o script a apaga inteira antes de recriá-la.
+
+**3. Treinar o Fine-Tuning.**
 
 ```bash
 python 10_fine_tuning_mobilenet.py
 ```
 
-O caminho de `dados_reorganizados/` é relativo à pasta de execução, por isso o comando deve ser rodado de dentro do projeto. Os arquivos de `outputs/<sistema>/03_fine_tuning/runs/run_001/` são sobrescritos a cada execução.
+O treino usa apenas `train/` e `valid/`. Os arquivos de `outputs/<sistema>/03_fine_tuning/runs/run_001/` são sobrescritos a cada execução.
 
 **4. Abrir a aplicação.**
 
@@ -143,9 +155,10 @@ A aplicação está disponível online em https://felinos-mobilenet-ft.streamlit
 
 ## 6. Limitações conhecidas
 
-- **Métricas de validação.** A acurácia reportada para o Fine-Tuning é de validação, usada também para escolher o melhor checkpoint. Não há, no repositório, um relatório de teste externo para esse modelo.
-- **Teste externo só para a CNN do zero.** O relatório `12_relatorio_teste_externo_cnn.json` está em `outputs/*/01_cnn_scratch/`.
+- **Métricas de validação.** A acurácia reportada para o Fine-Tuning é de validação, usada também para escolher o melhor checkpoint. Não há, no repositório, um relatório de teste para esse modelo.
+- **Teste externo só para a CNN do zero.** O relatório `12_relatorio_teste_externo_cnn.json` aparece em `outputs/*/01_cnn_scratch/`.
 - **Melhor época no fim do treino.** No Windows, a melhor época foi a 10 de 10, o que indica que o modelo ainda estava melhorando. Mais épocas podem mudar o resultado.
 - **Só um checkpoint versionado.** O arquivo de pesos do Linux não está no repositório. Os relatórios dele estão, mas o modelo não pode ser carregado a partir dessa pasta.
+- **Divisão dos dados não verificada entre sistemas.** A ordem de leitura dos arquivos pode variar entre sistemas, e o Windows encontra extensões em maiúsculas que o Linux ignora. Ambos podem gerar divisões diferentes, o que afetaria a comparação entre ambientes. Esse ponto ainda não foi verificado.
 - **Redimensionamento sem proporção.** Imagens com proporções muito diferentes de `1:1` podem ter predições afetadas.
 - **Publicação pública.** O GitHub Pages publica a pasta inteira do projeto. Por isso, `outputs/`, `relatorios/` e o arquivo `.pth` ficam acessíveis publicamente.
