@@ -226,7 +226,7 @@ col_meta1, col_meta2, col_meta3, col_meta4 = st.columns(4)
 col_meta1.metric("Arquitetura", "MobileNetV2 (FT)")
 col_meta2.metric("Dispositivo / Input", "CPU / 128x128")
 col_meta3.metric("Classes ativas", str(len(classes)))
-col_meta4.metric("Acurácia de referência", acc_ref if acc_ref else "94,96% (Win)")
+col_meta4.metric("Acurácia de validação", acc_ref if acc_ref else "Indisponível")
 
 st.divider()
 
