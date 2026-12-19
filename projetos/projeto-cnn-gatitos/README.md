@@ -1,48 +1,31 @@
 # Classificação de Felinos Silvestres — Pipeline Experimental e Inferência (PyTorch)
 
-Projeto de **Pesquisa & Desenvolvimento (P&D) em Visão Computacional e Deep Learning**, voltado à classificação multiclasse de **10 espécies de felinos silvestres** (*Cats in the Wild*).
+Projeto de **Pesquisa & Desenvolvimento (P&D)** em Visão Computacional e Deep Learning. Classifica imagens em **10 espécies de felinos silvestres** usando o dataset *Cats in the Wild* (Kaggle: `gpiosenka/cats-in-the-wild-image-classification`).
 
-O projeto contempla um pipeline experimental de ponta a ponta, abrangendo exploração e preparação de dados, desenvolvimento de arquiteturas, Transfer Learning, Fine-Tuning, avaliação quantitativa, monitoramento de hardware e análise comparativa de execução entre **Windows e Linux**.
+O repositório cobre o pipeline completo: preparação de dados, três estratégias de modelagem, avaliação, monitoramento de hardware, comparação entre Windows e Linux e uma bancada interativa de inferência.
 
-A solução também disponibiliza uma bancada interativa de inferência, permitindo testar imagens externas utilizando o modelo selecionado, além de relatórios técnicos acessíveis diretamente pelo navegador.
+| Recurso | Link |
+|---|---|
+| Aplicação de inferência (Streamlit) | https://felinos-mobilenet-ft.streamlit.app/ |
+| Relatórios técnicos (GitHub Pages) | https://dsci-apprentice.github.io/residencia-visao-computacional/ |
 
-## 1. Experimentação e Seleção do Modelo
+## Sumário
 
-A investigação contemplou três estratégias progressivas de modelagem, utilizando imagens redimensionadas para `128x128`, três canais de cor (`RGB`) e normalização baseada nas estatísticas do ImageNet.
+1. [Estrutura do repositório](#1-estrutura-do-repositório)
+2. [Ambiente](#2-ambiente)
+3. [Modelagem e resultados](#3-modelagem-e-resultados)
+4. [Como reproduzir](#4-como-reproduzir)
+5. [Aplicação de inferência](#5-aplicação-de-inferência)
+6. [Limitações conhecidas](#6-limitações-conhecidas)
 
-| Estratégia | Abordagem | Implementação |
-|---|---|---|
-| CNN Customizada | Treinamento do zero (*Baseline*) | `05_modelo_cnn.py` |
-| MobileNetV2 | Transfer Learning com extrator congelado | `09_transfer_learning_mobilenet.py` |
-| MobileNetV2 | Fine-Tuning das camadas selecionadas | `10_fine_tuning_mobilenet.py` |
+## 1. Estrutura do repositório
 
-### Modelo selecionado
-
-A estratégia **MobileNetV2 com Fine-Tuning** foi selecionada como modelo de referência para a etapa de inferência, alcançando **94,96% de acurácia no experimento realizado em ambiente Windows**.
-
-A seleção considera os resultados obtidos durante a experimentação, servindo como referência para a disponibilização da aplicação interativa.
-
-## 2. Relatórios Técnicos e Resultados Experimentais
-
-Os resultados da pesquisa estão organizados em relatórios HTML e artefatos visuais, contemplando:
-
-- Comparação quantitativa entre as estratégias de modelagem.
-- Matrizes de confusão e métricas de classificação.
-- Curvas de aprendizado e acompanhamento do treinamento.
-- Avaliação de desempenho por classe.
-- Diagnósticos e monitoramento de hardware.
-- Benchmark comparativo entre ambientes Windows e Linux.
-
-**[Acessar Portal Consolidado de Resultados — GitHub Pages](https://dsci-apprentice.github.io/residencia-visao-computacional/)**
-
-Os relatórios são disponibilizados para consulta diretamente pelo navegador, sem necessidade de download.
-
-## 3. Arquitetura e Organização do Repositório
+Todos os caminhos abaixo são relativos à pasta `projetos/projeto-cnn-gatitos/`.
 
 ```text
 projeto-cnn-gatitos/
 ├── 01_explorar_dataset.py             # Inspeção do dataset e caracterização visual
-├── 02_redividir_dados.py              # Particionamento estratificado (train / val / test)
+├── 02_redividir_dados.py              # Particionamento estratificado (train / valid)
 ├── 03_data_augmentation.py            # Estratégias de aumento e pré-processamento
 ├── 04_carregamento_dataset.py         # DataLoaders e pipeline de tensores PyTorch
 ├── 05_modelo_cnn.py                   # Arquitetura CNN baseline (treinamento do zero)
@@ -55,16 +38,16 @@ projeto-cnn-gatitos/
 ├── 12_teste_externo_cnn.py            # Avaliação de generalização em conjunto externo
 ├── app_streamlit.py                   # Bancada interativa de inferência
 ├── index.html                         # Portal de acesso aos relatórios
-├── outputs/                           # Checkpoints, gráficos e resultados experimentais
+├── outputs/                           # Checkpoints, gráficos e métricas por sistema operacional
 ├── relatorios/                        # Relatórios técnicos em HTML e JSON
+├── dados_reorganizados/               # Gerada pelo 02 (não versionada)
+├── venv/                              # Ambiente virtual local (não versionado)
 └── requirements.txt                   # Dependências do ambiente
 ```
 
-## 4. Ambiente Computacional e Reprodutibilidade
+## 2. Ambiente
 
-O projeto foi desenvolvido e validado com **Python 3.12**, contemplando execução em CPU e GPU, conforme a disponibilidade de hardware e as configurações de cada experimento.
-
-Execute os comandos a seguir **dentro da pasta do projeto** (`projetos/projeto-cnn-gatitos`).
+O projeto foi desenvolvido com **Python 3.12**. Execute os comandos a seguir **dentro da pasta do projeto**.
 
 ### Windows (PowerShell)
 
@@ -72,6 +55,12 @@ Execute os comandos a seguir **dentro da pasta do projeto** (`projetos/projeto-c
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+Se o PowerShell bloquear a ativação, execute uma vez:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
 ### Linux (Bash)
@@ -82,62 +71,81 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-A separação dos experimentos e o registro de informações de hardware permitem acompanhar as condições de execução e analisar diferenças de desempenho entre os sistemas operacionais.
+## 3. Modelagem e resultados
 
-## 5. Bancada Interativa de Inferência — Streamlit
+### Estratégias
 
-A aplicação `app_streamlit.py` disponibiliza uma interface para experimentação prática com imagens, utilizando exclusivamente o modelo **MobileNetV2 Fine-Tuning** selecionado na etapa experimental.
+As imagens foram redimensionadas para `128x128`, em três canais (`RGB`), com normalização pelas estatísticas do ImageNet.
 
-A inferência é realizada em **CPU**, permitindo executar a aplicação sem depender de GPU.
+| Estratégia | Abordagem | Implementação |
+|---|---|---|
+| CNN Customizada | Treinamento do zero (*baseline*) | `05_modelo_cnn.py` |
+| MobileNetV2 | Transfer Learning com extrator congelado | `09_transfer_learning_mobilenet.py` |
+| MobileNetV2 | Fine-Tuning das camadas finais (`features[14:]`) | `10_fine_tuning_mobilenet.py` |
 
-### Funcionalidades da aplicação
+O Fine-Tuning usa Adam, taxa de aprendizado `1e-4`, batch de 32, 10 épocas, espelhamento horizontal no treino e semente `42`.
 
-- **Upload de imagens:** envio de imagens pelo navegador para classificação.
-- **Visualização da entrada:** exibição da imagem submetida à inferência.
-- **Classificação multiclasse:** predição entre as dez espécies contempladas no treinamento.
-- **Confiança Top-1:** apresentação da probabilidade associada à classe prevista.
-- **Margem Top-1 vs. Top-2:** diferença entre as pontuações das duas classes mais prováveis.
-- **Ranking Top-3:** apresentação das três principais hipóteses de classificação.
-- **Distribuição de probabilidades:** visualização das pontuações atribuídas às dez classes.
-- **Referência experimental:** apresentação da acurácia obtida pelo modelo durante sua avaliação.
+### Resultados do Fine-Tuning
 
-### Classes contempladas
+Os valores vêm do `10_relatorio_fine_tuning.json` de cada ambiente. São métricas de **validação**.
 
-1. AFRICAN LEOPARD
-2. CARACAL
-3. CHEETAH
-4. CLOUDED LEOPARD
-5. JAGUAR
-6. LIONS
-7. OCELOT
-8. PUMA
-9. SNOW LEOPARD
-10. TIGER
+| Ambiente | Acurácia de validação | Melhor época | Tempo total |
+|---|---|---|---|
+| Windows | 94,96% | 10 / 10 | 27,45 min |
+| Linux | 92,44% | 7 / 10 | 19,60 min |
 
-### Acesso à aplicação online
+As execuções foram feitas separadamente, então a diferença pode vir do hardware, do ambiente ou de variação entre execuções.
 
-A bancada de inferência está hospedada no Streamlit Community Cloud e pode ser acessada diretamente pelo navegador, sem necessidade de configuração do ambiente local.
+### Modelo de referência
 
-**[Acessar Aplicação de Classificação de Felinos](https://felinos-mobilenet-ft.streamlit.app/)**
+A estratégia **MobileNetV2 com Fine-Tuning** é o modelo usado na aplicação de inferência. Para o desempenho em dados não usados na seleção, veja a seção de limitações.
 
-### Execução local
+## 4. Como reproduzir
 
-Com o ambiente virtual ativado, a partir da pasta do projeto (`projetos/projeto-cnn-gatitos`):
+Os passos abaixo assumem o ambiente da seção 2 ativado.
+
+**1. Obter o dataset.** Baixe `gpiosenka/cats-in-the-wild-image-classification` no Kaggle.
+
+**2. Gerar `dados_reorganizados/`.** Execute `02_redividir_dados.py`. Antes, confira as pastas de entrada e saída no início do script. Ao final, a pasta `dados_reorganizados/` deve conter as subpastas `train/` e `valid/`, com uma pasta por espécie, que é o formato esperado pelo treino.
+
+**3. Treinar o Fine-Tuning.** Execute a partir da pasta do projeto:
+
+```bash
+python 10_fine_tuning_mobilenet.py
+```
+
+O caminho de `dados_reorganizados/` é relativo à pasta de execução, por isso o comando deve ser rodado de dentro do projeto. Os arquivos de `outputs/<sistema>/03_fine_tuning/runs/run_001/` são sobrescritos a cada execução.
+
+**4. Abrir a aplicação.**
 
 ```bash
 streamlit run app_streamlit.py
 ```
 
-O Streamlit disponibilizará a interface localmente para acesso pelo navegador.
+## 5. Aplicação de inferência
 
-## 6. Escopo e Contribuições do Projeto
+A aplicação está disponível online em https://felinos-mobilenet-ft.streamlit.app/ e pode ser executada localmente com o comando acima. A inferência roda em **CPU**.
 
-O projeto integra experimentação científica, avaliação de modelos e disponibilização de uma solução funcional de inferência.
+### Funcionalidades
 
-As principais contribuições estão organizadas em três dimensões:
+- **Upload de imagens** em JPG, JPEG ou PNG.
+- **Classificação multiclasse** entre as 10 espécies.
+- **Confiança Top-1** e **margem sobre o Top-2**, em pontos percentuais.
+- **Ranking Top-3** e **distribuição completa** das probabilidades.
+- **Acurácia de validação** do checkpoint selecionado.
 
-- **Experimental:** investigação de estratégias de aprendizagem profunda e comparação quantitativa dos resultados obtidos.
-- **Computacional:** análise das condições de execução, monitoramento de hardware e benchmark entre diferentes sistemas operacionais.
-- **Aplicada:** disponibilização dos resultados experimentais e desenvolvimento de uma interface interativa para classificação de imagens.
+### Comportamento
 
-O resultado é um pipeline experimental de Visão Computacional, acompanhado de documentação técnica, relatórios comparativos e uma aplicação demonstrativa baseada no modelo selecionado.
+- **Checkpoints:** a aplicação lista todos os arquivos `.pth` dentro de `outputs/`. Hoje há apenas um: `outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth`.
+- **Acurácia exibida:** lida do `10_relatorio_fine_tuning.json` na mesma pasta do checkpoint.
+- **Classes:** a lista vem das subpastas de `dados_reorganizados/train/`, ou do cache do kagglehub, se essa pasta não existir. Sem nenhuma das duas, a aplicação usa as 10 espécies padrão.
+- **Pré-processamento:** a imagem é convertida para RGB e redimensionada para `128x128`, sem preservar a proporção original.
+
+## 6. Limitações conhecidas
+
+- **Métricas de validação.** A acurácia reportada para o Fine-Tuning é de validação, usada também para escolher o melhor checkpoint. Não há, no repositório, um relatório de teste externo para esse modelo.
+- **Teste externo só para a CNN do zero.** O relatório `12_relatorio_teste_externo_cnn.json` está em `outputs/*/01_cnn_scratch/`.
+- **Melhor época no fim do treino.** No Windows, a melhor época foi a 10 de 10, o que indica que o modelo ainda estava melhorando. Mais épocas podem mudar o resultado.
+- **Só um checkpoint versionado.** O arquivo de pesos do Linux não está no repositório. Os relatórios dele estão, mas o modelo não pode ser carregado a partir dessa pasta.
+- **Redimensionamento sem proporção.** Imagens com proporções muito diferentes de `1:1` podem ter predições afetadas.
+- **Publicação pública.** O GitHub Pages publica a pasta inteira do projeto. Por isso, `outputs/`, `relatorios/` e o arquivo `.pth` ficam acessíveis publicamente.
