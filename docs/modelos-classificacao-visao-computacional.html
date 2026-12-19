@@ -1,0 +1,3537 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Modelos de Classificação de Imagens em Visão Computacional</title>
+  <meta name="description" content="Documentação técnica interativa: dos fundamentos de Machine Learning às arquiteturas modernas e Vision Transformers." />
+  <meta name="color-scheme" content="light" />
+  <style>
+    :root {
+      --navy: #07192d;
+      --navy-mid: #0f2942;
+      --orange: #f47b16;
+      --orange-soft: #fde8d4;
+      --bg-stage: #111827;
+      --bg-slide: #ffffff;
+      --surface-gray: #e8eaed;
+      --surface-light: #f4f5f7;
+      --text-main: #0b1b2b;
+      --text-muted: #475569;
+      --border-subtle: #cbd5e1;
+      --slide-w: 1280px;
+      --slide-h: 720px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: relative;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      background: var(--bg-slide);
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      transform-origin: center center;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    /* ================= BARRA SUPERIOR DE NAVEGAÇÃO ================= */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(7, 25, 45, 0.94);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      transform: translateY(-100%);
+      transition: transform 0.25s ease;
+    }
+
+    .top-bar.visible {
+      transform: translateY(0);
+    }
+
+    .top-bar .brand {
+      flex: 1;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-bar .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .top-bar .btn:hover {
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+
+    .top-bar .btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .top-bar .btn svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .top-bar .counter {
+      font-variant-numeric: tabular-nums;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      bottom: -1px;
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--orange);
+      transition: width 0.3s ease;
+    }
+
+    /* ================= NAVEGAÇÃO INFERIOR ================= */
+    .nav-bar {
+      position: fixed;
+      bottom: 14px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(7, 25, 45, 0.92);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 13px;
+      backdrop-filter: blur(6px);
+    }
+
+    .nav-bar button {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .nav-bar button:hover {
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+
+    .nav-bar button:disabled {
+      opacity: 0.35;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* ================= ÍNDICE LATERAL ================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 160;
+      width: min(340px, 86vw);
+      background: var(--navy);
+      color: #ffffff;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      transform: translateX(-102%);
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer.open {
+      transform: none;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .drawer-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffb067;
+    }
+
+    .drawer-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer-close:hover {
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+
+    .drawer-list {
+      list-style: none;
+      overflow-y: auto;
+      padding: 10px 0;
+      flex: 1;
+    }
+
+    .drawer-list a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      text-decoration: none;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      line-height: 1.3;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .drawer-list a:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .drawer-list a[aria-current="page"] {
+      background: rgba(244, 123, 22, 0.16);
+      color: #ffb067;
+      font-weight: 600;
+      border-left: 3px solid var(--orange);
+      padding-left: 15px;
+    }
+
+    .drawer-list .num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .drawer-list a[aria-current="page"] .num {
+      background: var(--orange);
+      color: #ffffff;
+    }
+
+    /* ================= HINT DE AJUDA ================= */
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 20px;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(7, 25, 45, 0.88);
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11.5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hint kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-family: inherit;
+      font-size: 10.5px;
+      color: #ffffff;
+    }
+
+    @media (min-width: 900px) {
+      .hint { display: flex; }
+    }
+
+    @media (max-width: 640px) {
+      .top-bar .brand { display: none; }
+      .top-bar { justify-content: space-between; }
+      .nav-bar { right: 10px; bottom: 10px; }
+    }
+
+    /* ================= SLIDE 01: CAPA ================= */
+    .slide-cover {
+      background: linear-gradient(135deg, #07192d 0%, #0d2642 62%, #133458 100%);
+      color: #ffffff;
+    }
+
+    .cover-accent-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 440px;
+      height: 100%;
+      background: linear-gradient(160deg, rgba(244, 123, 22, 0.92) 0%, rgba(196, 86, 12, 0.96) 100%);
+      clip-path: polygon(22% 0, 100% 0, 100% 100%, 0% 100%);
+    }
+
+    .cover-accent-shape {
+      position: absolute;
+      right: 76px;
+      bottom: -90px;
+      width: 340px;
+      height: 340px;
+      border-radius: 44% 56% 52% 48% / 46% 44% 56% 54%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .cover-stripe-bar {
+      position: absolute;
+      left: 72px;
+      top: 96px;
+      width: 68px;
+      height: 6px;
+      background: var(--orange);
+      border-radius: 3px;
+    }
+
+    .cover-content {
+      position: relative;
+      z-index: 2;
+      width: 780px;
+      padding: 132px 0 0 72px;
+    }
+
+    .cover-kicker {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffb067;
+      margin-bottom: 18px;
+    }
+
+    .cover-title {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #ffffff;
+      margin-bottom: 22px;
+    }
+
+    .cover-subtitle {
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: #dbe6f3;
+      max-width: 680px;
+      margin-bottom: 52px;
+    }
+
+    .cover-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 16px;
+      border-left: 3px solid var(--orange);
+      font-size: 15px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .cover-meta strong {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .cover-start-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 34px;
+      padding: 12px 26px;
+      background: var(--orange);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .cover-start-btn:hover { background: #e06d0c; }
+    .cover-start-btn:active { transform: scale(0.98); }
+
+    .cover-start-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ================= CABEÇALHO PADRÃO DOS SLIDES INTERNOS ================= */
+    .slide-inner {
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .slide-header {
+      position: absolute;
+      top: 38px;
+      left: 56px;
+      right: 56px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+
+    .slide-header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-accent-bar {
+      width: 6px;
+      height: 32px;
+      background: var(--orange);
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .slide-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .slide-page-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ================= SLIDE 02: SUMÁRIO ================= */
+    .toc-grid {
+      position: absolute;
+      top: 118px;
+      left: 56px;
+      right: 56px;
+      bottom: 48px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(6, 1fr);
+      grid-auto-flow: column;
+      gap: 14px 36px;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-light);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0 20px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .toc-item:hover {
+      border-color: var(--orange);
+      background: #fff8f1;
+    }
+
+    .toc-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .toc-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--orange);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toc-label {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .toc-ref {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* ================= SLIDE 03: CLASSIFICAÇÃO DE IMAGENS ================= */
+    .s3-lead {
+      position: absolute;
+      top: 112px;
+      left: 56px;
+      right: 56px;
+      font-size: 18.5px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: #1e293b;
+    }
+
+    .s3-rows {
+      position: absolute;
+      top: 196px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .s3-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      padding: 14px 20px;
+      border-radius: 10px;
+      background: var(--surface-light);
+      border-left: 4px solid var(--navy);
+    }
+
+    .s3-row.accent-orange {
+      border-left-color: var(--orange);
+      background: #fffaf5;
+    }
+
+    .s3-row-icon {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .s3-row-icon img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .s3-row-text h3 {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+
+    .s3-row-text h3.navy { color: var(--navy); }
+    .s3-row-text h3.orange { color: var(--orange); }
+
+    .s3-row-text p,
+    .s3-row-text .s3-subline {
+      font-size: 15.5px;
+      line-height: 1.42;
+      color: #334155;
+    }
+
+    .s3-row-text .s3-subline + .s3-subline {
+      margin-top: 2px;
+    }
+
+    .s3-row-text .s3-subline strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    /* ================= SLIDE 04: PARADIGMAS DE APRENDIZADO ================= */
+    .s4-lead {
+      position: absolute;
+      top: 108px;
+      left: 56px;
+      right: 56px;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.38;
+      color: #1e293b;
+    }
+
+    .s4-stage {
+      position: absolute;
+      top: 172px;
+      left: 56px;
+      right: 56px;
+      bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .s4-top-row {
+      width: 100%;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+
+    .s4-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .s4-icon-ring-wrap {
+      position: relative;
+      width: 100%;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .s4-col:not(:last-child) .s4-icon-ring-wrap::after {
+      content: "";
+      position: absolute;
+      left: calc(50% + 39px);
+      width: calc(100% - 34px);
+      top: 50%;
+      height: 3px;
+      transform: translateY(-50%);
+      z-index: 1;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--navy) 49%, var(--orange) 51%, var(--orange) 100%);
+    }
+
+    .s4-col:nth-child(2) .s4-icon-ring-wrap::after {
+      background: linear-gradient(90deg, var(--orange) 0%, var(--orange) 49%, #334155 51%, #334155 100%);
+    }
+
+    .s4-icon-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3.5px solid var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s4-col.c2 .s4-icon-ring { border-color: var(--orange); }
+    .s4-col.c3 .s4-icon-ring { border-color: #334155; }
+
+    .s4-icon-ring img {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+    }
+
+    .s4-num-tag {
+      margin-top: -6px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 3px 16px 6px;
+      border-radius: 4px 4px 10px 10px;
+      position: relative;
+      z-index: 3;
+      line-height: 1.1;
+    }
+
+    .s4-col.c2 .s4-num-tag { background: var(--orange); }
+    .s4-col.c3 .s4-num-tag { background: #334155; }
+
+    .s4-box {
+      position: relative;
+      margin-top: -6px;
+      width: 100%;
+      background: #ffffff;
+      border: 2.5px solid var(--navy);
+      border-radius: 14px;
+      padding: 20px 16px 22px;
+      text-align: center;
+      min-height: 126px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .s4-col.c2 .s4-box { border-color: var(--orange); }
+    .s4-col.c3 .s4-box { border-color: #334155; }
+
+    .s4-box h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--navy);
+      letter-spacing: 0.02em;
+    }
+
+    .s4-col.c2 .s4-box h3 { color: var(--orange); }
+    .s4-col.c3 .s4-box h3 { color: #334155; }
+
+    .s4-rule {
+      width: 44px;
+      height: 3px;
+      background: var(--navy);
+      border-radius: 2px;
+      margin: 8px 0;
+    }
+
+    .s4-col.c2 .s4-rule { background: var(--orange); }
+    .s4-col.c3 .s4-rule { background: #334155; }
+
+    .s4-box p {
+      font-size: 13.5px;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    .s4-anchor-dot {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--navy);
+      border: 2px solid #ffffff;
+    }
+
+    .s4-col.c2 .s4-anchor-dot { background: var(--orange); }
+    .s4-col.c3 .s4-anchor-dot { background: #334155; }
+
+    .s4-branch-lines {
+      width: 100%;
+      max-width: 1020px;
+      height: 34px;
+      display: flex;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    .s4-branch-lines svg {
+      width: 100%;
+      height: 34px;
+      display: block;
+      overflow: visible;
+    }
+
+    .s4-bottom-row {
+      width: 100%;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 44px;
+    }
+
+    .s4-dashed-card {
+      background: #ffffff;
+      border: 2px dashed #2563eb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 102px;
+    }
+
+    .s4-dashed-card h4 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 3px;
+    }
+
+    .s4-dashed-card p {
+      font-size: 13px;
+      line-height: 1.32;
+      color: #334155;
+    }
+
+    .s4-dashed-card span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      line-height: 1.28;
+      color: #475569;
+    }
+
+    /* ================= SLIDE 05: PREPARAÇÃO E ESTRUTURAÇÃO DE DATASET ================= */
+    .s5-lead {
+      position: absolute;
+      top: 110px;
+      left: 56px;
+      right: 56px;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1.42;
+      color: #1e293b;
+    }
+
+    .s5-flow-board {
+      position: absolute;
+      top: 184px;
+      left: 56px;
+      right: 56px;
+      display: grid;
+      grid-template-columns: 1fr 104px 98px 104px 1fr;
+      grid-template-rows: 104px 98px 104px;
+      row-gap: 0;
+      align-items: center;
+      justify-items: stretch;
+    }
+
+    .s5-step-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--navy);
+      border-radius: 11px;
+      padding: 10px 16px;
+      text-align: left;
+      height: 104px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s5-step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .s5-step-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .s5-step-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px 9px;
+      flex-shrink: 0;
+    }
+
+    .s5-step-line {
+      font-size: 12.5px;
+      line-height: 1.34;
+      color: #334155;
+      text-align: left;
+    }
+
+    .s5-step-line + .s5-step-line { margin-top: 2px; }
+    .s5-step-line strong { color: #0f172a; font-weight: 700; }
+
+    .s5-icon-tile {
+      width: 104px;
+      height: 104px;
+      justify-self: center;
+      border-radius: 13px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s5-icon-tile img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .s5-arrow-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .s5-arrow-cell svg { display: block; overflow: visible; }
+
+    /* Slide 06: Arquitetura Basica de um Classificador */
+    .s6-wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding-top: 6px;
+      gap: 14px;
+    }
+
+    .s6-rail {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: 1fr 38px 1fr 38px 1fr 38px 1fr;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s6-stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .s6-stage-top {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 9px;
+      padding: 11px 14px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.22;
+    }
+
+    .s6-stage-mid {
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      border-radius: 9px;
+      padding: 11px 14px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #1e293b;
+    }
+
+    .s6-arrow-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .s6-arrow-img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .s6-callouts {
+      display: grid;
+      grid-template-columns: 1fr 38px 1fr 38px 1fr 38px 1fr;
+      align-items: stretch;
+    }
+
+    .s6-callout-card {
+      background: #fffcf8;
+      border: 1px solid #fed7aa;
+      border-left: 3.5px solid var(--orange);
+      border-radius: 9px;
+      padding: 10px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .s6-callout-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #c2410c;
+    }
+
+    .s6-callout-card p {
+      font-size: 12.2px;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    /* ================= SLIDES 07 A 14 ================= */
+    .s-lead {
+      position: absolute;
+      top: 108px;
+      left: 56px;
+      right: 56px;
+      font-size: 17.5px;
+      line-height: 1.4;
+      color: #1e293b;
+    }
+
+    .s-body {
+      position: absolute;
+      top: 162px;
+      left: 56px;
+      right: 56px;
+      bottom: 38px;
+    }
+
+    /* Slide 07 */
+    .s7-board {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 24px;
+      height: 100%;
+      align-items: flex-start;
+      padding-top: 8px;
+    }
+
+    .s7-group {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px 18px 16px 14px;
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 14px;
+      align-items: stretch;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s7-rail-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--navy);
+      user-select: none;
+    }
+
+    .s7-cycle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .s7-cycle-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .s7-cycle-card.loss { border-left-color: var(--orange); }
+
+    .s7-cycle-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .s7-cycle-icon img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .s7-cycle-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+
+    .s7-cycle-card.loss .s7-cycle-title { color: #c2410c; }
+
+    .s7-cycle-desc {
+      font-size: 12.8px;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    .s7-gen-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .s7-gen-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .s7-matrix-box {
+      width: 100%;
+      max-width: 132px;
+      aspect-ratio: 1 / 1;
+      background: #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 3.5px;
+    }
+
+    .s7-dot { border-radius: 2px; background: #ffffff; }
+    .s7-dot.fit-under { background: var(--orange); }
+    .s7-dot.fit-over { background: var(--navy); }
+
+    .s7-gen-title {
+      font-size: 13.8px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+
+    .s7-gen-title.under { color: #c2410c; }
+    .s7-gen-title.over { color: var(--navy); }
+
+    .s7-gen-desc {
+      font-size: 12px;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    /* Slide 08 */
+    .s8-board {
+      display: grid;
+      grid-template-columns: 1.06fr 1fr;
+      gap: 24px;
+      height: 100%;
+      align-items: stretch;
+      padding-top: 4px;
+    }
+
+    .s8-panel {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s8-panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--navy);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .s8-matrix-wrap {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: 8px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .s8-y-axis {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.03em;
+      user-select: none;
+    }
+
+    .s8-matrix-inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      height: 100%;
+    }
+
+    .s8-quads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      flex: 1;
+      border-left: 1.5px solid #334155;
+      border-bottom: 1.5px solid #334155;
+      padding: 0 0 8px 8px;
+    }
+
+    .s8-quad {
+      border-radius: 10px;
+      padding: 12px 14px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+
+    .s8-quad.tp-tn { background: #dcfce7; border-color: #86efac; }
+    .s8-quad.fp-fn { background: #ffedd5; border-color: #fdba74; }
+
+    .s8-quad strong {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .s8-quad span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-top: 2px;
+    }
+
+    .s8-x-axis {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      padding-left: 24px;
+      flex-shrink: 0;
+    }
+
+    .s8-metrics-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      height: 100%;
+    }
+
+    .s8-metric-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 14px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 52px 1fr;
+      gap: 14px;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .s8-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--navy);
+      padding: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .s8-badge img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .s8-metric-item h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .s8-metric-item p {
+      font-size: 12.2px;
+      line-height: 1.34;
+      color: #334155;
+    }
+
+    /* Slide 09 */
+    #slide-9 .s-body { top: 168px; }
+
+    .s9-board {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+      padding-top: 4px;
+    }
+
+    .s9-col-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .s9-sec-heading {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .s9-vs-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 620 / 260;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .s9-vs-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .s9-vs-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: #595959;
+      color: #ffffff;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      user-select: none;
+    }
+
+    .s9-t-card {
+      position: relative;
+      z-index: 2;
+      padding: 46px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+
+    .s9-t-card.low-t {
+      text-align: left;
+      padding-left: 22px;
+      padding-right: 64px;
+    }
+
+    .s9-t-card.high-p {
+      text-align: right;
+      padding-left: 64px;
+      padding-right: 22px;
+    }
+
+    .s9-t-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .s9-t-card.low-t .s9-t-head {
+      align-items: flex-start;
+      text-align: left;
+      padding-left: 34px;
+      margin-top: -2px;
+    }
+
+    .s9-t-card.high-p .s9-t-head {
+      align-items: flex-end;
+      text-align: right;
+      padding-right: 34px;
+      margin-top: -2px;
+    }
+
+    .s9-t-title {
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .s9-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 168px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--navy);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .s9-t-card.high-p .s9-pill { background: var(--orange); }
+
+    .s9-focus {
+      font-size: 11.6px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 4px;
+    }
+
+    .s9-t-copy {
+      font-size: 10.9px;
+      line-height: 1.35;
+      color: #1e293b;
+    }
+
+    .s9-t-ex {
+      font-size: 11.1px;
+      line-height: 1.32;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .s9-col-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .s9-roc-panel {
+      background: #e5e7eb;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 12px 9px 8px;
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 6px;
+      align-items: stretch;
+      flex: 1;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .s9-roc-y {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #0f172a;
+      user-select: none;
+    }
+
+    .s9-roc-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      height: 100%;
+    }
+
+    .s9-roc-title {
+      font-size: 12.2px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+    }
+
+    .s9-roc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .s9-roc-card {
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 5px 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .s9-roc-name {
+      font-size: 10.8px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.15;
+    }
+
+    .s9-plot-box {
+      width: 100%;
+      height: 76px;
+    }
+
+    .s9-plot-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .s9-roc-x {
+      font-size: 9px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.1;
+    }
+
+    .s9-roc-foot {
+      font-size: 10.2px;
+      color: #1e293b;
+      padding-left: 2px;
+    }
+
+    /* Slide 10 */
+    #slide-10 .s-body { top: 172px; }
+
+    .s10-columns {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .s10-card {
+      background: #e5e7eb;
+      border: 1px solid #d1d5db;
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .s10-card-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--navy);
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .s10-diagram-box {
+      background: #ffffff;
+      border-radius: 10px;
+      min-height: 138px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+
+    .s10-diagram-box img {
+      max-width: 100%;
+      max-height: 148px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .s10-points {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.6px;
+      line-height: 1.38;
+      color: #0f172a;
+    }
+
+    /* Slide 11 */
+    #slide-11 .s-body { top: 174px; }
+
+    .s11-board {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 18px;
+      height: auto;
+    }
+
+    .s11-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      align-items: stretch;
+      flex: 0 0 auto;
+    }
+
+    .s11-step-card {
+      background: #ffffff;
+      border: 1.5px solid #07192d;
+      border-radius: 12px;
+      padding: 14px 15px;
+      min-height: 255px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .s11-step-card.is-highlight { border-color: var(--orange); }
+
+    .s11-step-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .s11-step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 5px;
+      line-height: 1.1;
+    }
+
+    .s11-step-card.is-highlight .s11-step-badge { background: var(--orange); }
+
+    .s11-step-icon {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .s11-step-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-top: 4px;
+    }
+
+    .s11-step-card.is-highlight .s11-step-title { color: #ea580c; }
+
+    .s11-step-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #334155;
+      margin: 0;
+      min-height: 46px;
+      flex: 1 0 auto;
+    }
+
+    .s11-step-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 10.2px;
+      line-height: 1.35;
+      color: #1e293b;
+      margin-top: auto;
+    }
+
+    .s11-step-box strong {
+      display: block;
+      color: #0f172a;
+      margin-bottom: 2px;
+    }
+
+    .s11-synthesis {
+      background: #ffffff;
+      border: 1.5px solid #07192d;
+      border-radius: 10px;
+      padding: 11px 16px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Slide 12 */
+    #slide-12 .s-body {
+      top: 168px;
+      left: 0;
+      right: 0;
+    }
+
+    .s12-vit-board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      height: auto;
+    }
+
+    .s12-track-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 22px;
+      width: fit-content;
+      transform: translateX(12px);
+    }
+
+    .s12-steps-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 0;
+      padding: 2px 0 0;
+    }
+
+    .s12-stage-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      width: 228px;
+      flex: 0 0 228px;
+      position: relative;
+    }
+
+    .s12-steps-row .s12-stage-col:nth-child(2) { left: -10px; }
+    .s12-steps-row .s12-stage-col:nth-child(3) { left: -20px; }
+    .s12-steps-row .s12-stage-col:nth-child(4) { left: -30px; }
+
+    .s12-stage-img {
+      height: 148px;
+      width: auto;
+      max-width: 120%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .s12-text-box {
+      width: 154px;
+      max-width: 154px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .s12-steps-row .s12-stage-col:nth-child(1) .s12-text-box { margin-left: 8px; }
+    .s12-steps-row .s12-stage-col:nth-child(2) .s12-text-box { margin-left: 16px; }
+    .s12-steps-row .s12-stage-col:nth-child(3) .s12-text-box { margin-left: 22px; }
+    .s12-steps-row .s12-stage-col:nth-child(4) .s12-text-box { margin-left: 30px; }
+
+    .s12-stage-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    .s12-stage-desc {
+      font-size: 11px;
+      line-height: 1.38;
+      color: #334155;
+      margin: 0;
+      width: 100%;
+    }
+
+    .s12-footnote {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-left: 8px;
+      margin-top: 2px;
+    }
+
+    .s12-footnote-bar {
+      width: 4px;
+      min-height: 32px;
+      background: var(--navy);
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .s12-footnote-text {
+      font-size: 11px;
+      line-height: 1.42;
+      color: #334155;
+      margin: 0;
+    }
+
+    .s12-footnote-text strong { color: #0f172a; }
+
+    /* Slide 13 */
+    #slide-13 .s-body { top: 176px; }
+
+    .s13-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1120px;
+    }
+
+    .s13-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .s13-check {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .s13-item h3 {
+      font-size: 17px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--navy);
+      letter-spacing: 0.01em;
+      margin-bottom: 3px;
+    }
+
+    .s13-item p {
+      font-size: 14.5px;
+      line-height: 1.42;
+      color: #334155;
+    }
+
+    /* Slide 14 */
+    #slide-14 .s-body {
+      top: 168px;
+      bottom: 34px;
+    }
+
+    .s14-layout {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .s14-timeline-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 16px 28px 18px;
+      box-shadow: 0 2px 8px rgba(7, 25, 45, 0.04);
+    }
+
+    .s14-periods {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+
+    .s14-periods .p-done { color: var(--navy); }
+    .s14-periods .p-curr { color: #c2410c; }
+    .s14-periods .p-next { color: #64748b; }
+
+    .s14-track-wrap {
+      position: relative;
+      height: 64px;
+      display: flex;
+      align-items: center;
+    }
+
+    .s14-rail {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+    }
+
+    .s14-rail-fill {
+      position: absolute;
+      left: 0;
+      top: -1px;
+      bottom: -1px;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--navy) 0%, var(--orange) 100%);
+    }
+
+    .s14-milestones {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-items: center;
+      justify-items: center;
+    }
+
+    .s14-node-col {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .s14-dot {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      z-index: 2;
+    }
+
+    .s14-dot.done { background: var(--navy); color: #ffffff; }
+    .s14-dot.current { background: var(--orange); color: #ffffff; }
+    .s14-dot.future { background: #cbd5e1; color: #475569; }
+
+    .s14-status-tag {
+      position: absolute;
+      left: calc(50% + 30px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1.5px solid var(--orange);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .s14-columns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .s14-era-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid var(--navy);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(7, 25, 45, 0.04);
+    }
+
+    .s14-era-card.is-current { border-top-color: var(--orange); background: #fffdfb; }
+    .s14-era-card.is-future { border-top-color: #64748b; }
+
+    .s14-era-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+
+    .s14-era-card.is-current .s14-era-title { color: #c2410c; }
+    .s14-era-card.is-future .s14-era-title { color: #334155; }
+
+    .s14-era-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.2px;
+      line-height: 1.38;
+      color: #334155;
+    }
+
+    .s14-era-list strong { color: #0f172a; }
+
+    .s14-era-limit {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.8px;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    .s14-era-limit strong { color: var(--navy); }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR DE NAVEGAÇÃO -->
+  <header class="top-bar" id="top-bar">
+    <button class="btn" id="btn-home" aria-label="Ir para o início" title="Início">
+      <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg>
+    </button>
+    <button class="btn" id="btn-menu" aria-controls="drawer" aria-expanded="false" aria-label="Abrir índice" title="Índice">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
+    <span class="brand">Modelos de Classificação de Imagens em Visão Computacional</span>
+    <button class="btn" id="btn-prev" aria-label="Slide anterior" title="Anterior">
+      <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+    </button>
+    <span class="counter" id="counter" aria-live="polite">1 / 14</span>
+    <button class="btn" id="btn-next" aria-label="Próximo slide" title="Próximo">
+      <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
+    <button class="btn" id="btn-full" aria-label="Alternar tela cheia" title="Tela cheia">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+  </header>
+
+  <!-- BACKDROP DO DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <!-- DRAWER (ÍNDICE LATERAL) -->
+  <aside class="drawer" id="drawer" aria-label="Índice de slides">
+    <div class="drawer-header">
+      <h2>Índice</h2>
+      <button class="drawer-close" id="drawer-close" aria-label="Fechar índice">×</button>
+    </div>
+    <ul class="drawer-list" id="drawer-list"></ul>
+  </aside>
+
+  <!-- HINT DE ATALHOS -->
+  <div class="hint" aria-hidden="true">
+    <kbd>←</kbd><kbd>→</kbd> navegar · <kbd>Home</kbd>/<kbd>End</kbd> extremos · <kbd>F</kbd> tela cheia · <kbd>I</kbd> índice
+  </div>
+
+  <main class="deck-viewport" id="deck-viewport">
+    <!-- SLIDE 01: CAPA -->
+    <section class="slide slide-cover active" id="slide-1" aria-label="Slide 1: Capa">
+      <div class="cover-accent-panel"></div>
+      <div class="cover-accent-shape"></div>
+      <div class="cover-stripe-bar"></div>
+
+      <div class="cover-content">
+        <div class="cover-kicker">Documentação Técnica · Visão Computacional</div>
+        <h1 class="cover-title">Modelos de Classificação de Imagens em Visão Computacional</h1>
+        <p class="cover-subtitle">Dos Fundamentos de Machine Learning às Arquiteturas Modernas e Vision Transformers</p>
+
+        <div class="cover-meta">
+          <div><strong>Autoria:</strong> Santos, J.</div>
+        </div>
+
+        <button class="cover-start-btn" id="cover-start" type="button">
+          Iniciar apresentação
+          <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SLIDE 02: SUMÁRIO -->
+    <section class="slide slide-inner" id="slide-2" aria-label="Slide 2: Sumário">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Sumário</h2>
+        </div>
+        <div class="slide-page-badge">2</div>
+      </header>
+
+      <div class="toc-grid" id="toc-grid"></div>
+    </section>
+
+    <!-- SLIDE 03: CLASSIFICAÇÃO DE IMAGENS -->
+    <section class="slide slide-inner" id="slide-3" aria-label="Slide 3: Classificação de Imagens">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Classificação de Imagens</h2>
+        </div>
+        <div class="slide-page-badge">3</div>
+      </header>
+
+      <p class="s3-lead">
+        Na classificação de imagens, o modelo atribui uma categoria a uma imagem de entrada com base em padrões aprendidos durante o treinamento.
+      </p>
+
+      <div class="s3-rows">
+        <div class="s3-row">
+          <div class="s3-row-icon">
+            <img src="assets/modelos-classificacao/entrada_mapeamento.png" alt="Entrada e Mapeamento" />
+          </div>
+          <div class="s3-row-text">
+            <h3 class="navy">Entrada e Mapeamento</h3>
+            <p>A imagem é um tensor numérico de pixels. O modelo aprende a reconhecer padrões visuais para mapear esses pixels para um rótulo discreto.</p>
+          </div>
+        </div>
+
+        <div class="s3-row accent-orange">
+          <div class="s3-row-icon">
+            <img src="assets/modelos-classificacao/desafios_visuais.png" alt="Variantes Principais" />
+          </div>
+          <div class="s3-row-text">
+            <h3 class="orange">Variantes Principais</h3>
+            <div class="s3-subline"><strong>Binária:</strong> Decisão entre 2 classes. (ex: peça nok vs. ok)</div>
+            <div class="s3-subline"><strong>Multiclasse:</strong> Escolha de 1 rótulo entre K opções. (ex: espécie do animal)</div>
+          </div>
+        </div>
+
+        <div class="s3-row">
+          <div class="s3-row-icon">
+            <img src="assets/modelos-classificacao/variantes_principais.png" alt="Desafios Visuais" />
+          </div>
+          <div class="s3-row-text">
+            <h3 class="navy">Desafios Visuais</h3>
+            <p>Variações de iluminação, oclusões parciais, mudanças de ângulo e escala exigem que o modelo aprenda representações invariantes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 04: PARADIGMAS DE APRENDIZADO -->
+    <section class="slide slide-inner" id="slide-4" aria-label="Slide 4: Paradigmas de Aprendizado">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Paradigmas de Aprendizado</h2>
+        </div>
+        <div class="slide-page-badge">4</div>
+      </header>
+
+      <p class="s4-lead">
+        Definir como o modelo aprenderá a partir dos dados, considerando a disponibilidade de rótulos e o objetivo da tarefa de visão computacional.
+      </p>
+
+      <div class="s4-stage">
+        <div class="s4-top-row">
+          <div class="s4-col c1">
+            <div class="s4-icon-ring-wrap">
+              <div class="s4-icon-ring">
+                <img src="assets/modelos-classificacao/aprendizado_supervisionado.png" alt="Supervisionado" />
+              </div>
+            </div>
+            <div class="s4-num-tag">01</div>
+            <div class="s4-box">
+              <h3>Supervisionado</h3>
+              <div class="s4-rule"></div>
+              <p>Aprende com dados pré-rotulados. (Entrada X, rótulo y)</p>
+              <span class="s4-anchor-dot" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="s4-col c2">
+            <div class="s4-icon-ring-wrap">
+              <div class="s4-icon-ring">
+                <img src="assets/modelos-classificacao/aprendizado_nao_supervisionado.png" alt="Não supervisionado" />
+              </div>
+            </div>
+            <div class="s4-num-tag">02</div>
+            <div class="s4-box">
+              <h3>Não supervisionado</h3>
+              <div class="s4-rule"></div>
+              <p>Busca padrões e grupos em dados sem rótulos. (Clustering)</p>
+              <span class="s4-anchor-dot" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <div class="s4-col c3">
+            <div class="s4-icon-ring-wrap">
+              <div class="s4-icon-ring">
+                <img src="assets/modelos-classificacao/aprendizado_por_reforco.png" alt="Por reforço" />
+              </div>
+            </div>
+            <div class="s4-num-tag">03</div>
+            <div class="s4-box">
+              <h3>Por reforço</h3>
+              <div class="s4-rule"></div>
+              <p>Aprende por tentativa e erro com base em recompensas e penalidades.</p>
+              <span class="s4-anchor-dot" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="s4-branch-lines" aria-hidden="true">
+          <svg viewBox="0 0 1020 34" preserveAspectRatio="none">
+            <line x1="155.33" y1="-6" x2="155.33" y2="17" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4" />
+            <line x1="155.33" y1="17" x2="510" y2="17" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4" />
+            <line x1="155.33" y1="17" x2="155.33" y2="34" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4" />
+            <line x1="510" y1="17" x2="510" y2="34" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6 4" />
+          </svg>
+        </div>
+
+        <div class="s4-bottom-row">
+          <div class="s4-dashed-card">
+            <h4>Classificação em Visão</h4>
+            <p>Prevê rótulo discreto para classificar.</p>
+            <span>(ex.: classificar um animal como "gato")</span>
+          </div>
+
+          <div class="s4-dashed-card">
+            <h4>Regressão em Visão</h4>
+            <p>Prevê valores numéricos contínuos.</p>
+            <span>(ex.: coordenadas que delimitam um carro)</span>
+          </div>
+
+          <div aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 05: PREPARAÇÃO E ESTRUTURAÇÃO DE DATASET -->
+    <section class="slide slide-inner" id="slide-5" aria-label="Slide 5: Preparação e Estruturação de Dataset">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Preparação e Estruturação de Dataset</h2>
+        </div>
+        <div class="slide-page-badge">5</div>
+      </header>
+
+      <p class="s5-lead">
+        Coletar, tratar, rotular e particionar os dados, garantindo a qualidade e a representatividade do dataset para treinamento e validação dos modelos.
+      </p>
+
+      <div class="s5-flow-board">
+        <div class="s5-step-card" style="grid-column: 1; grid-row: 1; margin-right: 16px;">
+          <div class="s5-step-head">
+            <h3 class="s5-step-title">Curadoria e rotulagem</h3>
+            <span class="s5-step-tag">01</span>
+          </div>
+          <p class="s5-step-line"><strong>Conceito:</strong> Coletar, limpar, deduplicar e rotular dados.</p>
+          <p class="s5-step-line"><strong>Resultado:</strong> Dataset consistente e bem identificado.</p>
+        </div>
+
+        <div class="s5-icon-tile" style="grid-column: 2; grid-row: 1;">
+          <img src="assets/modelos-classificacao/curadoria_rotulagem.png" alt="Curadoria e rotulagem" />
+        </div>
+
+        <div class="s5-arrow-cell" style="grid-column: 3; grid-row: 1;" aria-hidden="true">
+          <svg width="58" height="28" viewBox="0 0 58 28">
+            <line x1="4" y1="14" x2="48" y2="14" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" />
+            <polyline points="38,5 49,14 38,23" fill="none" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <div class="s5-icon-tile" style="grid-column: 4; grid-row: 1;">
+          <img src="assets/modelos-classificacao/pre_processamento.png" alt="Pré-processamento" />
+        </div>
+
+        <div class="s5-step-card" style="grid-column: 5; grid-row: 1; margin-left: 16px;">
+          <div class="s5-step-head">
+            <h3 class="s5-step-title">Pré-processamento</h3>
+            <span class="s5-step-tag">02</span>
+          </div>
+          <p class="s5-step-line"><strong>Conceito:</strong> Padronizar formatos, dimensões e qualidade.</p>
+          <p class="s5-step-line"><strong>Resultado:</strong> Dados uniformes prontos para o modelo.</p>
+        </div>
+
+        <div class="s5-arrow-cell" style="grid-column: 4; grid-row: 2;" aria-hidden="true">
+          <svg width="28" height="58" viewBox="0 0 28 58">
+            <line x1="14" y1="4" x2="14" y2="48" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" />
+            <polyline points="5,38 14,49 23,38" fill="none" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <div class="s5-step-card" style="grid-column: 1; grid-row: 3; margin-right: 16px;">
+          <div class="s5-step-head">
+            <h3 class="s5-step-title">Equilíbrio e aum. dados</h3>
+            <span class="s5-step-tag">04</span>
+          </div>
+          <p class="s5-step-line"><strong>Conceito:</strong> Balancear classes e ampliar a diversidade.</p>
+          <p class="s5-step-line"><strong>Resultado:</strong> Menos overfitting e melhor generalização.</p>
+        </div>
+
+        <div class="s5-icon-tile" style="grid-column: 2; grid-row: 3;">
+          <img src="assets/modelos-classificacao/equilibrio_aumento_dados.png" alt="Equilíbrio e aum. dados" />
+        </div>
+
+        <div class="s5-arrow-cell" style="grid-column: 3; grid-row: 3;" aria-hidden="true">
+          <svg width="58" height="28" viewBox="0 0 58 28">
+            <line x1="54" y1="14" x2="10" y2="14" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" />
+            <polyline points="20,5 9,14 20,23" fill="none" stroke="#f47b16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <div class="s5-icon-tile" style="grid-column: 4; grid-row: 3;">
+          <img src="assets/modelos-classificacao/divisao_estratificada.png" alt="Divisão estratificada" />
+        </div>
+
+        <div class="s5-step-card" style="grid-column: 5; grid-row: 3; margin-left: 16px;">
+          <div class="s5-step-head">
+            <h3 class="s5-step-title">Divisão estratificada</h3>
+            <span class="s5-step-tag">03</span>
+          </div>
+          <p class="s5-step-line"><strong>Conceito:</strong> Particionar treino, validação e teste sem vazamento.</p>
+          <p class="s5-step-line"><strong>Resultado:</strong> Conjuntos representativos para avaliação.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 06: ARQUITETURA BÁSICA DE UM CLASSIFICADOR -->
+    <section class="slide slide-inner" id="slide-6" aria-label="Slide 6: Arquitetura Básica de um Classificador">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Arquitetura Básica de um Classificador</h2>
+        </div>
+        <div class="slide-page-badge">6</div>
+      </header>
+      <p class="s-lead">Definir a arquitetura do classificador, integrando a extração de características e a camada de saída para atribuir classes aos dados de entrada.</p>
+      <div class="s-body">
+        <div class="s6-wrap">
+          <div class="s6-rail">
+            <div class="s6-stage-col">
+              <div class="s6-stage-top">Entrada bruta de dados</div>
+              <div class="s6-stage-mid">Imagens, textos ou atributos</div>
+            </div>
+
+            <div class="s6-arrow-slot" aria-hidden="true">
+              <img class="s6-arrow-img" src="assets/modelos-classificacao/seta_fluxo_arquitetura.png" alt="" />
+            </div>
+
+            <div class="s6-stage-col">
+              <div class="s6-stage-top">Extrator de Características</div>
+              <div class="s6-stage-mid">Identificação de padrões relevantes</div>
+            </div>
+
+            <div class="s6-arrow-slot" aria-hidden="true">
+              <img class="s6-arrow-img" src="assets/modelos-classificacao/seta_fluxo_arquitetura.png" alt="" />
+            </div>
+
+            <div class="s6-stage-col">
+              <div class="s6-stage-top">Camada de classificação</div>
+              <div class="s6-stage-mid">Probabilidades por classe</div>
+            </div>
+
+            <div class="s6-arrow-slot" aria-hidden="true">
+              <img class="s6-arrow-img" src="assets/modelos-classificacao/seta_fluxo_arquitetura.png" alt="" />
+            </div>
+
+            <div class="s6-stage-col">
+              <div class="s6-stage-top">Classe prevista pelo modelo</div>
+              <div class="s6-stage-mid">Categoria atribuída pelo modelo</div>
+            </div>
+          </div>
+
+          <div class="s6-callouts">
+            <div aria-hidden="true"></div>
+            <div aria-hidden="true"></div>
+            <div class="s6-callout-card">
+              <span class="s6-callout-title">Backbone</span>
+              <p>Extrai padrões e características visuais dos pixels de entrada.</p>
+            </div>
+            <div aria-hidden="true"></div>
+            <div class="s6-callout-card">
+              <span class="s6-callout-title">Head</span>
+              <p>Mapeia as características extraídas para as classes de saída.</p>
+            </div>
+            <div aria-hidden="true"></div>
+            <div class="s6-callout-card">
+              <span class="s6-callout-title">Output Layer</span>
+              <p>Gera probabilidades via Sigmoid (binária) ou Softmax (multiclasse).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 07: PROCESSO DE TREINAMENTO E OTIMIZAÇÃO -->
+    <section class="slide slide-inner" id="slide-7" aria-label="Slide 7: Processo de Treinamento e Otimização">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Processo de Treinamento e Otimização</h2>
+        </div>
+        <div class="slide-page-badge">7</div>
+      </header>
+      <p class="s-lead">Treinar e otimizar os parâmetros do modelo, ajustando hiper parâmetros e monitorando métricas de desempenho para melhorar a capacidade de generalização.</p>
+      <div class="s-body">
+        <div class="s7-board">
+          <div class="s7-group">
+            <div class="s7-rail-label" aria-hidden="true">CICLO DE AJUSTE DE PESO</div>
+            <div class="s7-cycle-list">
+              <div class="s7-cycle-card">
+                <div class="s7-cycle-icon">
+                  <img src="assets/modelos-classificacao/forward_pass.png" alt="Forward Pass" />
+                </div>
+                <div>
+                  <div class="s7-cycle-title">FORWARD PASS</div>
+                  <p class="s7-cycle-desc">O modelo processa a imagem e calcula a probabilidade de cada classe.</p>
+                </div>
+              </div>
+              <div class="s7-cycle-card loss">
+                <div class="s7-cycle-icon">
+                  <img src="assets/modelos-classificacao/cross_entropy_loss.png" alt="Cross-Entropy Loss" />
+                </div>
+                <div>
+                  <div class="s7-cycle-title">CROSS-ENTROPY LOSS</div>
+                  <p class="s7-cycle-desc">Mede o erro e penaliza previsões incorretas.</p>
+                </div>
+              </div>
+              <div class="s7-cycle-card">
+                <div class="s7-cycle-icon">
+                  <img src="assets/modelos-classificacao/backpropagation.png" alt="Backpropagation" />
+                </div>
+                <div>
+                  <div class="s7-cycle-title">BACKPROPAGATION</div>
+                  <p class="s7-cycle-desc">Propaga o erro pela rede para ajustar os pesos e reduzir a perda.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s7-group">
+            <div class="s7-rail-label" aria-hidden="true">CAPACIDADE DE GENERALIZAÇÃO</div>
+            <div class="s7-gen-grid">
+              <div class="s7-gen-card">
+                <div class="s7-matrix-box" aria-hidden="true"><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span><span class="s7-dot fit-under"></span></div>
+                <div class="s7-gen-title under">UNDERFITTING</div>
+                <p class="s7-gen-desc">Modelo simples demais para aprender os padrões dos dados de treino.</p>
+              </div>
+              <div class="s7-gen-card">
+                <div class="s7-matrix-box" aria-hidden="true"><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span><span class="s7-dot fit-over"></span></div>
+                <div class="s7-gen-title over">OVERFITTING</div>
+                <p class="s7-gen-desc">Modelo memoriza dados de treino e falha ao generalizar para novos dados.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 08: MATRIZ DE CONFUSÃO E MÉTRICAS -->
+    <section class="slide slide-inner" id="slide-8" aria-label="Slide 8: Matriz de Confusão e Métricas">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Matriz de Confusão e Métricas</h2>
+        </div>
+        <div class="slide-page-badge">8</div>
+      </header>
+      <p class="s-lead">Avalia o desempenho do classificador por meio da comparação entre classes reais e previstas, identificando acertos, erros e padrões de confusão entre classes.</p>
+      <div class="s-body">
+        <div class="s8-board">
+          <div class="s8-panel">
+            <div class="s8-panel-title">MATRIZ DE CONFUSÃO 2X2</div>
+            <div class="s8-matrix-wrap">
+              <div class="s8-y-axis" aria-hidden="true">Classe Real</div>
+              <div class="s8-matrix-inner">
+                <div class="s8-quads">
+                  <div class="s8-quad tp-tn">
+                    <strong>Verdadeiro Positivo</strong>
+                    <span>(VP)</span>
+                  </div>
+                  <div class="s8-quad fp-fn">
+                    <strong>Falso Positivo</strong>
+                    <span>(FP)</span>
+                  </div>
+                  <div class="s8-quad fp-fn">
+                    <strong>Falso Negativo</strong>
+                    <span>(FN)</span>
+                  </div>
+                  <div class="s8-quad tp-tn">
+                    <strong>Verdadeiro Negativo</strong>
+                    <span>(VN)</span>
+                  </div>
+                </div>
+                <div class="s8-x-axis" aria-hidden="true">Classe Prevista</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s8-panel">
+            <div class="s8-panel-title">MÉTRICAS DERIVADAS</div>
+            <div class="s8-metrics-list">
+              <div class="s8-metric-item">
+                <div class="s8-badge" aria-hidden="true">
+                  <img src="assets/modelos-classificacao/metrica_acuracia.png" alt="" />
+                </div>
+                <div>
+                  <h3>Acurácia</h3>
+                  <p>Taxa global de acertos (pode enganar em datasets desbalanceados).</p>
+                </div>
+              </div>
+              <div class="s8-metric-item">
+                <div class="s8-badge" aria-hidden="true">
+                  <img src="assets/modelos-classificacao/metrica_precisao.png" alt="" />
+                </div>
+                <div>
+                  <h3>Precisão</h3>
+                  <p>De tudo que o modelo disse ser positivo, quanto realmente era?</p>
+                </div>
+              </div>
+              <div class="s8-metric-item">
+                <div class="s8-badge" aria-hidden="true">
+                  <img src="assets/modelos-classificacao/metrica_recall.png" alt="" />
+                </div>
+                <div>
+                  <h3>Recall</h3>
+                  <p>Dos positivos reais, quantos o modelo identificou?</p>
+                </div>
+              </div>
+              <div class="s8-metric-item">
+                <div class="s8-badge" aria-hidden="true">
+                  <img src="assets/modelos-classificacao/metrica_f1_score.png" alt="" />
+                </div>
+                <div>
+                  <h3>F1-Score</h3>
+                  <p>Média harmônica entre precisão e recall, avaliando o equilíbrio.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 09: TRADE-OFF ENTRE PRECISÃO E RECALL -->
+    <section class="slide slide-inner" id="slide-9" aria-label="Slide 9: Trade-off entre Precisão e Recall">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Trade-off entre Precisão e Recall</h2>
+        </div>
+        <div class="slide-page-badge">9</div>
+      </header>
+      <p class="s-lead">Define o ponto de equilíbrio entre acertos e alarmes falsos ajustando o limiar de probabilidade (Threshold), permitindo calibrar o modelo para a necessidade do projeto e avaliar seu desempenho global via ROC/AUC.</p>
+      <div class="s-body">
+        <div class="s9-board">
+          <div class="s9-col-left">
+            <div class="s9-sec-heading">CALIBRAÇÃO DE THRESHOLDS EM P&D</div>
+            <div class="s9-vs-stage">
+              <svg class="s9-vs-bg-svg" viewBox="0 0 620 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <path d="M 84,3 L 284,3 Q 300,3 300,19 L 300,77 A 54,54 0 0,0 300,183 L 300,241 Q 300,257 284,257 L 19,257 Q 3,257 3,241 L 3,84 Q 3,76 9,70 L 70,9 Q 76,3 84,3 Z"
+                      fill="#eceef1" stroke="#07192d" stroke-width="2.4" stroke-linejoin="round" />
+                <path d="M 3,68 L 3,19 Q 3,3 19,3 L 68,3 Z" fill="#07192d" />
+                <path d="M 246,257 L 284,257 Q 300,257 300,241 L 300,203 Z" fill="#07192d" />
+
+                <path d="M 336,3 L 536,3 Q 544,3 550,9 L 611,70 Q 617,76 617,84 L 617,241 Q 617,257 601,257 L 336,257 Q 320,257 320,241 L 320,183 A 54,54 0 0,0 320,77 L 320,19 Q 320,3 336,3 Z"
+                      fill="#eceef1" stroke="#f97316" stroke-width="2.4" stroke-linejoin="round" />
+                <path d="M 552,3 L 601,3 Q 617,3 617,19 L 617,68 Z" fill="#f97316" />
+                <path d="M 320,203 L 320,241 Q 320,257 336,257 L 374,257 Z" fill="#f97316" />
+              </svg>
+
+              <div class="s9-vs-badge" aria-hidden="true">VS</div>
+
+              <div class="s9-t-card low-t">
+                <div class="s9-t-head">
+                  <div class="s9-t-title">Threshold Baixo (ex: t = 0.20)</div>
+                  <div class="s9-pill">PRIORIDADE: HIGH RECALL</div>
+                </div>
+                <div class="s9-focus">Foco: Zero Omissão.</div>
+                <p class="s9-t-copy">O modelo prioriza a identificação de casos positivos reais, tolerando mais falsos positivos (FP) para reduzir os falsos negativos (FN).</p>
+                <div class="s9-t-ex"><strong>Exemplo:</strong> Diagnóstico médico.</div>
+              </div>
+
+              <div class="s9-t-card high-p">
+                <div class="s9-t-head">
+                  <div class="s9-t-title">Threshold Alto (ex: t = 0.80)</div>
+                  <div class="s9-pill">PRIORIDADE: HIGH PRECISION</div>
+                </div>
+                <div class="s9-focus">Foco: Alta Certeza.</div>
+                <p class="s9-t-copy">O modelo prioriza a precisão das previsões positivas, reduzindo falsos positivos (FP) e evitando alertas ou classificações indevidas.</p>
+                <div class="s9-t-ex"><strong>Exemplo:</strong> Detecção de fraudes.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s9-col-right">
+            <div class="s9-roc-panel">
+              <div class="s9-roc-y" aria-hidden="true">Taxa de Verdadeiro Positivo (TPR)</div>
+              <div class="s9-roc-main">
+                <div class="s9-roc-title">Avaliação Global: Curva ROC e AUC</div>
+                <div class="s9-roc-grid">
+                  <div class="s9-roc-card">
+                    <div class="s9-roc-name">Classificador perfeito</div>
+                    <div class="s9-plot-box">
+                      <svg viewBox="0 0 160 96" aria-hidden="true">
+                        <g stroke="#e2e8f0" stroke-width="0.8">
+                          <line x1="26" y1="10" x2="122" y2="10" />
+                          <line x1="26" y1="28" x2="122" y2="28" />
+                          <line x1="26" y1="46" x2="122" y2="46" />
+                          <line x1="26" y1="64" x2="122" y2="64" />
+                          <line x1="50" y1="10" x2="50" y2="82" />
+                          <line x1="74" y1="10" x2="74" y2="82" />
+                          <line x1="98" y1="10" x2="98" y2="82" />
+                          <line x1="122" y1="10" x2="122" y2="82" />
+                        </g>
+                        <line x1="26" y1="82" x2="122" y2="10" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                        <polygon points="26,82 26,10 122,10 122,82" fill="rgba(34,197,94,0.22)" />
+                        <polyline points="26,82 26,10 122,10" fill="none" stroke="#16a34a" stroke-width="2.2" />
+                        <line x1="26" y1="10" x2="26" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <line x1="26" y1="82" x2="122" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <text x="22" y="13" font-size="8" fill="#475569" text-anchor="end">1.0</text>
+                        <text x="22" y="82" font-size="8" fill="#475569" text-anchor="end">0.0</text>
+                        <text x="26" y="92" font-size="8" fill="#475569" text-anchor="middle">0.0</text>
+                        <text x="122" y="92" font-size="8" fill="#475569" text-anchor="middle">1.0</text>
+                        <rect x="74" y="55" width="44" height="16" rx="3" fill="#ffffff" stroke="#16a34a" stroke-width="1.2" />
+                        <text x="96" y="65.8" font-size="8.2" font-weight="700" fill="#15803d" text-anchor="middle">AUC = 1.0</text>
+                      </svg>
+                    </div>
+                    <div class="s9-roc-x">Taxa de Falso Positivo (FPR)</div>
+                  </div>
+
+                  <div class="s9-roc-card">
+                    <div class="s9-roc-name">Modelo de Alto Desempenho</div>
+                    <div class="s9-plot-box">
+                      <svg viewBox="0 0 160 96" aria-hidden="true">
+                        <g stroke="#e2e8f0" stroke-width="0.8">
+                          <line x1="26" y1="10" x2="122" y2="10" />
+                          <line x1="26" y1="28" x2="122" y2="28" />
+                          <line x1="26" y1="46" x2="122" y2="46" />
+                          <line x1="26" y1="64" x2="122" y2="64" />
+                          <line x1="50" y1="10" x2="50" y2="82" />
+                          <line x1="74" y1="10" x2="74" y2="82" />
+                          <line x1="98" y1="10" x2="98" y2="82" />
+                          <line x1="122" y1="10" x2="122" y2="82" />
+                        </g>
+                        <line x1="26" y1="82" x2="122" y2="10" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                        <path d="M 26,82 C 30,22 52,12 122,10 L 122,82 Z" fill="rgba(59,130,246,0.20)" />
+                        <path d="M 26,82 C 30,22 52,12 122,10" fill="none" stroke="#2563eb" stroke-width="2.2" />
+                        <line x1="26" y1="10" x2="26" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <line x1="26" y1="82" x2="122" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <text x="22" y="13" font-size="8" fill="#475569" text-anchor="end">1.0</text>
+                        <text x="22" y="82" font-size="8" fill="#475569" text-anchor="end">0.0</text>
+                        <text x="26" y="92" font-size="8" fill="#475569" text-anchor="middle">0.0</text>
+                        <text x="122" y="92" font-size="8" fill="#475569" text-anchor="middle">1.0</text>
+                        <rect x="70" y="55" width="48" height="16" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.2" />
+                        <text x="94" y="65.8" font-size="8.2" font-weight="700" fill="#1d4ed8" text-anchor="middle">AUC = 0.90</text>
+                      </svg>
+                    </div>
+                    <div class="s9-roc-x">Taxa de Falso Positivo (FPR)</div>
+                  </div>
+
+                  <div class="s9-roc-card">
+                    <div class="s9-roc-name">Modelo Fraco</div>
+                    <div class="s9-plot-box">
+                      <svg viewBox="0 0 160 96" aria-hidden="true">
+                        <g stroke="#e2e8f0" stroke-width="0.8">
+                          <line x1="26" y1="10" x2="122" y2="10" />
+                          <line x1="26" y1="28" x2="122" y2="28" />
+                          <line x1="26" y1="46" x2="122" y2="46" />
+                          <line x1="26" y1="64" x2="122" y2="64" />
+                          <line x1="50" y1="10" x2="50" y2="82" />
+                          <line x1="74" y1="10" x2="74" y2="82" />
+                          <line x1="98" y1="10" x2="98" y2="82" />
+                          <line x1="122" y1="10" x2="122" y2="82" />
+                        </g>
+                        <line x1="26" y1="82" x2="122" y2="10" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2.5 2.5" />
+                        <path d="M 26,82 C 48,54 80,30 122,10 L 122,82 Z" fill="rgba(245,158,11,0.22)" />
+                        <path d="M 26,82 C 48,54 80,30 122,10" fill="none" stroke="#d97706" stroke-width="2.2" />
+                        <line x1="26" y1="10" x2="26" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <line x1="26" y1="82" x2="122" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <text x="22" y="13" font-size="8" fill="#475569" text-anchor="end">1.0</text>
+                        <text x="22" y="82" font-size="8" fill="#475569" text-anchor="end">0.0</text>
+                        <text x="26" y="92" font-size="8" fill="#475569" text-anchor="middle">0.0</text>
+                        <text x="122" y="92" font-size="8" fill="#475569" text-anchor="middle">1.0</text>
+                        <rect x="70" y="55" width="48" height="16" rx="3" fill="#ffffff" stroke="#d97706" stroke-width="1.2" />
+                        <text x="94" y="65.8" font-size="8.2" font-weight="700" fill="#b45309" text-anchor="middle">AUC = 0.65</text>
+                      </svg>
+                    </div>
+                    <div class="s9-roc-x">Taxa de Falso Positivo (FPR)</div>
+                  </div>
+
+                  <div class="s9-roc-card">
+                    <div class="s9-roc-name">Chute Aleatório</div>
+                    <div class="s9-plot-box">
+                      <svg viewBox="0 0 160 96" aria-hidden="true">
+                        <g stroke="#e2e8f0" stroke-width="0.8">
+                          <line x1="26" y1="10" x2="122" y2="10" />
+                          <line x1="26" y1="28" x2="122" y2="28" />
+                          <line x1="26" y1="46" x2="122" y2="46" />
+                          <line x1="26" y1="64" x2="122" y2="64" />
+                          <line x1="50" y1="10" x2="50" y2="82" />
+                          <line x1="74" y1="10" x2="74" y2="82" />
+                          <line x1="98" y1="10" x2="98" y2="82" />
+                          <line x1="122" y1="10" x2="122" y2="82" />
+                        </g>
+                        <polygon points="26,82 122,10 122,82" fill="rgba(239,68,68,0.16)" />
+                        <line x1="26" y1="82" x2="122" y2="10" stroke="#dc2626" stroke-width="2.2" />
+                        <line x1="26" y1="10" x2="26" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <line x1="26" y1="82" x2="122" y2="82" stroke="#475569" stroke-width="1.2" />
+                        <text x="22" y="13" font-size="8" fill="#475569" text-anchor="end">1.0</text>
+                        <text x="22" y="82" font-size="8" fill="#475569" text-anchor="end">0.0</text>
+                        <text x="26" y="92" font-size="8" fill="#475569" text-anchor="middle">0.0</text>
+                        <text x="122" y="92" font-size="8" fill="#475569" text-anchor="middle">1.0</text>
+                        <rect x="70" y="55" width="48" height="16" rx="3" fill="#ffffff" stroke="#dc2626" stroke-width="1.2" />
+                        <text x="94" y="65.8" font-size="8.2" font-weight="700" fill="#b91c1c" text-anchor="middle">AUC = 0.50</text>
+                      </svg>
+                    </div>
+                    <div class="s9-roc-x">Taxa de Falso Positivo (FPR)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="s9-roc-foot">ROC (Receiver Operating Characteristic) · AUC (Area Under the Curve) · Taxa de Falso Positivo (FPR)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: DAS CNNS À NECESSIDADE DE ATENÇÃO -->
+    <section class="slide slide-inner" id="slide-10" aria-label="Slide 10: Das CNNs à Necessidade de Atenção">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Das CNNs à Necessidade de Atenção</h2>
+        </div>
+        <div class="slide-page-badge">10</div>
+      </header>
+      <p class="s-lead">Investigar as limitações das CNNs na modelagem de relações globais e avaliar mecanismos de atenção para ampliar a representação contextual das imagens.</p>
+      <div class="s-body">
+        <div class="s10-columns">
+          <div class="s10-card">
+            <div class="s10-card-title">DOMÍNIO CONVOLUCIONAL (CNNS)</div>
+            <div class="s10-diagram-box">
+              <img src="assets/modelos-classificacao/dominio_convolucional_cnn.png" alt="Domínio Convolucional CNN - Kernel 3x3 e Feature Map Local" />
+            </div>
+            <ul class="s10-points">
+              <li><strong>Processamento local:</strong> Filtros identificam padrões visuais, como bordas, cantos e texturas.</li>
+              <li><strong>Limitação do campo receptivo:</strong> Captar relações entre regiões distantes exige várias camadas.</li>
+              <li><strong>Limitação contextual:</strong> Contexto global restrito nas camadas iniciais.</li>
+            </ul>
+          </div>
+
+          <div class="s10-card">
+            <div class="s10-card-title">CONECTIVIDADE GLOBAL (SELF-ATTENTION)</div>
+            <div class="s10-diagram-box">
+              <img src="assets/modelos-classificacao/conectividade_global_attention.png" alt="Conectividade Global Self-Attention All-to-All" />
+            </div>
+            <ul class="s10-points">
+              <li><strong>Relações entre regiões:</strong> Identifica relações entre diferentes partes da imagem.</li>
+              <li><strong>Contexto global:</strong> Considera o contexto completo da imagem desde as primeiras camadas.</li>
+              <li><strong>Base dos Vision Transformers (ViTs):</strong> Usa atenção para relacionar regiões distantes da imagem.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: MECANISMO DE SELF-ATTENTION -->
+    <section class="slide slide-inner" id="slide-11" aria-label="Slide 11: Mecanismo de Self-Attention">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Mecanismo de Self-Attention</h2>
+        </div>
+        <div class="slide-page-badge">11</div>
+      </header>
+      <p class="s-lead">Investigar relações entre regiões da imagem por meio de mecanismos de atenção, visando ampliar a representação contextual e a capacidade discriminativa do modelo.</p>
+      <div class="s-body">
+        <div class="s11-board">
+          <div class="s11-steps-grid">
+            <article class="s11-step-card">
+              <div>
+                <div class="s11-step-top">
+                  <span class="s11-step-badge">PASSO 1</span>
+                  <img class="s11-step-icon" src="assets/modelos-classificacao/self_attention_query.png" alt="Ícone Query (Q)" />
+                </div>
+                <h3 class="s11-step-title">Query (Q)</h3>
+              </div>
+              <p class="s11-step-desc">É o que uma região específica da imagem está <strong>procurando</strong> no restante da cena.</p>
+              <div class="s11-step-box">
+                <strong>Exemplo:</strong>
+                <span>Busca contexto que complementa a borda</span>
+              </div>
+            </article>
+
+            <article class="s11-step-card">
+              <div>
+                <div class="s11-step-top">
+                  <span class="s11-step-badge">PASSO 2</span>
+                  <img class="s11-step-icon" src="assets/modelos-classificacao/self_attention_key.png" alt="Ícone Key (K)" />
+                </div>
+                <h3 class="s11-step-title">Key (K)</h3>
+              </div>
+              <p class="s11-step-desc">É o rótulo/descrição do que cada outra região da imagem <strong>oferece</strong>.</p>
+              <div class="s11-step-box">
+                <strong>Exemplo:</strong>
+                <span>Indica textura de fundo ou centro do objeto</span>
+              </div>
+            </article>
+
+            <article class="s11-step-card is-highlight">
+              <div>
+                <div class="s11-step-top">
+                  <span class="s11-step-badge">PASSO 3</span>
+                  <img class="s11-step-icon" src="assets/modelos-classificacao/self_attention_comparacao_qk.png" alt="Ícone Comparação (Q × K)" />
+                </div>
+                <h3 class="s11-step-title">Comparação (Q × K)</h3>
+              </div>
+              <p class="s11-step-desc"><strong>Query</strong> é comparada às <strong>Keys</strong> para determinar os pesos de atenção.</p>
+              <div class="s11-step-box">
+                <strong>Resultado:</strong>
+                <span>Atribui 80% à Região A e 5% à Região B</span>
+              </div>
+            </article>
+
+            <article class="s11-step-card">
+              <div>
+                <div class="s11-step-top">
+                  <span class="s11-step-badge">PASSO 4</span>
+                  <img class="s11-step-icon" src="assets/modelos-classificacao/self_attention_value.png" alt="Ícone Value (V)" />
+                </div>
+                <h3 class="s11-step-title">Value (V)</h3>
+              </div>
+              <p class="s11-step-desc">Representa o conteúdo visual, ponderado pelos pesos de atenção.</p>
+              <div class="s11-step-box">
+                <strong>Saída:</strong>
+                <span>Representação enriquecida pelo contexto global</span>
+              </div>
+            </article>
+          </div>
+
+          <div class="s11-synthesis">
+            <strong>Síntese:</strong> Query faz a pergunta, Key responde a relevância e Value entrega o contexto global ponderado.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: ARQUITETURA VISION TRANSFORMER (VIT) -->
+    <section class="slide slide-inner" id="slide-12" aria-label="Slide 12: Arquitetura Vision Transformer (ViT)">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Arquitetura Vision Transformer (ViT)</h2>
+        </div>
+        <div class="slide-page-badge">12</div>
+      </header>
+      <p class="s-lead">Arquitetura que divide a imagem em pequenos blocos (patches) e utiliza mecanismos de self-attention para aprender relações contextuais e extrair características visuais relevantes.</p>
+      <div class="s-body">
+        <div class="s12-vit-board">
+          <div class="s12-track-wrap">
+            <div class="s12-steps-row">
+              <div class="s12-stage-col">
+                <img class="s12-stage-img" src="assets/modelos-classificacao/vit_etapa_1.png" alt="Etapa 1 - Divisão em Patches" />
+                <div class="s12-text-box">
+                  <h3 class="s12-stage-title">Divisão em Patches</h3>
+                  <p class="s12-stage-desc">Divide a imagem em 196 blocos de 16×16 pixels para análise.</p>
+                </div>
+              </div>
+
+              <div class="s12-stage-col">
+                <img class="s12-stage-img" src="assets/modelos-classificacao/vit_etapa_2.png" alt="Etapa 2 - Embeddings + [CLS]" />
+                <div class="s12-text-box">
+                  <h3 class="s12-stage-title">Embeddings + [CLS]</h3>
+                  <p class="s12-stage-desc">Converte os blocos em vetores posicionais e soma o token [CLS].</p>
+                </div>
+              </div>
+
+              <div class="s12-stage-col">
+                <img class="s12-stage-img" src="assets/modelos-classificacao/vit_etapa_3.png" alt="Etapa 3 - Transformer Encoder" />
+                <div class="s12-text-box">
+                  <h3 class="s12-stage-title">Transformer Encoder</h3>
+                  <p class="s12-stage-desc">Relaciona os blocos via self-attention para extrair contexto.</p>
+                </div>
+              </div>
+
+              <div class="s12-stage-col">
+                <img class="s12-stage-img" src="assets/modelos-classificacao/vit_etapa_4.png" alt="Etapa 4 - Classificação" />
+                <div class="s12-text-box">
+                  <h3 class="s12-stage-title">Classificação</h3>
+                  <p class="s12-stage-desc">Combina o token [CLS] com uma MLP para prever a classe final.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="s12-footnote">
+              <div class="s12-footnote-bar" aria-hidden="true"></div>
+              <p class="s12-footnote-text">
+                <strong>CLS (Classification Token):</strong> token especial reservado para agregar a representação global da imagem.<br />
+                <strong>MLP (Multilayer Perceptron):</strong> rede neural densa/feedforward responsável pela classificação final.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: TRANSFER LEARNING E FINE-TUNING -->
+    <section class="slide slide-inner" id="slide-13" aria-label="Slide 13: Transfer Learning e Fine-Tuning">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Transfer Learning e Fine-Tuning</h2>
+        </div>
+        <div class="slide-page-badge">13</div>
+      </header>
+      <p class="s-lead">Transfer Learning reutiliza conhecimentos de modelos pré-treinados, enquanto o Fine-Tuning ajusta seus parâmetros para adaptá-los ao problema específico, reduzindo a necessidade de treinamento do zero.</p>
+      <div class="s-body">
+        <div class="s13-list">
+          <div class="s13-item">
+            <div class="s13-check" aria-hidden="true">✓</div>
+            <div>
+              <h3>PRÉ-TREINAMENTO (PRE-TRAINING)</h3>
+              <p>Reutiliza pesos aprendidos em datasets massivos, herdando representações visuais ricas e genéricas sem precisar treinar do zero.</p>
+            </div>
+          </div>
+
+          <div class="s13-item">
+            <div class="s13-check" aria-hidden="true">✓</div>
+            <div>
+              <h3>SUBSTITUIÇÃO DA CABEÇA DE CLASSIFICAÇÃO (MLP HEAD)</h3>
+              <p>Substituição do classificador original por uma camada linear para as N classes de animais do projeto.</p>
+            </div>
+          </div>
+
+          <div class="s13-item">
+            <div class="s13-check" aria-hidden="true">✓</div>
+            <div>
+              <h3>FINE-TUNING COM TAXA DE APRENDIZADO REDUZIDA</h3>
+              <p>Ajuste dos pesos com learning rate baixo (≈10⁻⁴), preservando o conhecimento pré-treinado e minimizando o esquecimento catastrófico.</p>
+            </div>
+          </div>
+
+          <div class="s13-item">
+            <div class="s13-check" aria-hidden="true">✓</div>
+            <div>
+              <h3>TRATAMENTO DO POSITIONAL ENCODING E RESOLUÇÃO</h3>
+              <p>Interpolação dos positional encodings para adaptar o modelo a imagens de maior resolução.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: ESTADO DA ARTE -->
+    <section class="slide slide-inner" id="slide-14" aria-label="Slide 14: Estado da Arte">
+      <header class="slide-header">
+        <div class="slide-header-left">
+          <div class="header-accent-bar"></div>
+          <h2 class="slide-title">Estado da Arte</h2>
+        </div>
+        <div class="slide-page-badge">14</div>
+      </header>
+      <p class="s-lead">Análise das principais arquiteturas, avanços científicos e desafios na evolução da classificação de imagens em visão computacional.</p>
+      <div class="s-body">
+        <div class="s14-layout">
+          <div class="s14-timeline-card">
+            <div class="s14-periods">
+              <span class="p-done">2012 – 2019</span>
+              <span class="p-curr">2020 – PRESENTE</span>
+              <span class="p-next">FUTURO / FRONTEIRA</span>
+            </div>
+
+            <div class="s14-track-wrap">
+              <div class="s14-rail">
+                <div class="s14-rail-fill"></div>
+              </div>
+
+              <div class="s14-milestones">
+                <div class="s14-node-col">
+                  <div class="s14-dot done">✓</div>
+                </div>
+
+                <div class="s14-node-col">
+                  <div class="s14-dot current">✓</div>
+                  <span class="s14-status-tag">Em transição</span>
+                </div>
+
+                <div class="s14-node-col">
+                  <div class="s14-dot future">→</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="s14-columns">
+            <article class="s14-era-card">
+              <div>
+                <h3 class="s14-era-title">1. Redes Convolucionais</h3>
+                <ul class="s14-era-list">
+                  <li><strong>Operação:</strong> Filtros locais e kernels 2D.</li>
+                  <li><strong>Inovação:</strong> Conexões residuais e eficiência espacial.</li>
+                  <li><strong>Modelos:</strong> VGG-16, ResNet-50, EfficientNet.</li>
+                </ul>
+              </div>
+              <div class="s14-era-limit">
+                <strong>Limitação:</strong> Campo receptivo local exige várias camadas para capturar relações globais.
+              </div>
+            </article>
+
+            <article class="s14-era-card is-current">
+              <div>
+                <h3 class="s14-era-title">2. Vision Transformers (ViT)</h3>
+                <ul class="s14-era-list">
+                  <li><strong>Operação:</strong> Divisão em patches e self-attention.</li>
+                  <li><strong>Inovação:</strong> Modelagem direta de contexto global.</li>
+                  <li><strong>Modelos:</strong> ViT, Swin Transformer, DeiT.</li>
+                </ul>
+              </div>
+              <div class="s14-era-limit">
+                <strong>Limitação:</strong> Maior demanda por dados e custo computacional.
+              </div>
+            </article>
+
+            <article class="s14-era-card is-future">
+              <div>
+                <h3 class="s14-era-title">3. Autosupervisão & Híbridos</h3>
+                <ul class="s14-era-list">
+                  <li><strong>Operação:</strong> Aprendizado contrastivo, mascaramento e arquiteturas mistas.</li>
+                  <li><strong>Inovação:</strong> Menor dependência de rótulos manuais.</li>
+                  <li><strong>Modelos:</strong> DINOv2, MAE, ConvNeXt, CLIP.</li>
+                </ul>
+              </div>
+              <div class="s14-era-limit">
+                <strong>Limitação:</strong> Treinamento mais complexo e maior custo de adoção.
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function() {
+      "use strict";
+
+      const TOTAL = 14;
+      let currentSlide = 1;
+
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('counter');
+      const progressFill = document.getElementById('progress-fill');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnHome = document.getElementById('btn-home');
+      const btnMenu = document.getElementById('btn-menu');
+      const btnFull = document.getElementById('btn-full');
+      const drawer = document.getElementById('drawer');
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      const drawerClose = document.getElementById('drawer-close');
+      const drawerList = document.getElementById('drawer-list');
+      const tocGrid = document.getElementById('toc-grid');
+      const topBar = document.getElementById('top-bar');
+      const coverStart = document.getElementById('cover-start');
+
+      const titles = [
+        "Capa",
+        "Sumário",
+        "Classificação de Imagens",
+        "Paradigmas de Aprendizado",
+        "Preparação e Estruturação do Dataset",
+        "Arquitetura Básica de um Classificador",
+        "Processo de Treinamento e Otimização",
+        "Matriz de Confusão e Métricas",
+        "Trade-off entre Precisão e Recall",
+        "Das CNNs à Necessidade de Atenção",
+        "Mecanismo de Atenção (Self-Attention)",
+        "Arquitetura Vision Transformer (ViT)",
+        "Transfer Learning e Fine-Tuning",
+        "Estado da Arte"
+      ];
+
+      titles.forEach((title, i) => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '#' + (i + 1);
+        a.innerHTML = '<span class="num">' + (i + 1) + '</span><span>' + title + '</span>';
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+          goToSlide(i + 1);
+          closeDrawer();
+        });
+        li.appendChild(a);
+        drawerList.appendChild(li);
+      });
+
+      const tocItems = [
+        { n: 1, label: "Classificação de Imagens", slide: 3 },
+        { n: 2, label: "Paradigmas de Aprendizado", slide: 4 },
+        { n: 3, label: "Preparação e Estruturação do Dataset", slide: 5 },
+        { n: 4, label: "Arquitetura Básica de um Classificador", slide: 6 },
+        { n: 5, label: "Processo de Treinamento e Otimização", slide: 7 },
+        { n: 6, label: "Matriz de Confusão e Métricas", slide: 8 },
+        { n: 7, label: "Trade-off entre Precisão e Recall", slide: 9 },
+        { n: 8, label: "Das CNNs à Necessidade de Atenção", slide: 10 },
+        { n: 9, label: "Mecanismo de Atenção (Self-Attention)", slide: 11 },
+        { n: 10, label: "Arquitetura Vision Transformer (ViT)", slide: 12 },
+        { n: 11, label: "Transfer Learning e Fine-Tuning", slide: 13 },
+        { n: 12, label: "Estado da Arte", slide: 14 }
+      ];
+
+      tocItems.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toc-item';
+        btn.innerHTML =
+          '<div class="toc-left"><span class="toc-num">' + item.n + '</span>' +
+          '<span class="toc-label">' + item.label + '</span></div>' +
+          '<span class="toc-ref">Slide ' + item.slide + '</span>';
+        btn.addEventListener('click', () => goToSlide(item.slide));
+        tocGrid.appendChild(btn);
+      });
+
+      function goToSlide(index, updateHash) {
+        if (index < 1 || index > TOTAL) return;
+        currentSlide = index;
+
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i + 1 === currentSlide);
+        });
+
+        counter.textContent = currentSlide + ' / ' + TOTAL;
+        progressFill.style.width = ((currentSlide / TOTAL) * 100) + '%';
+
+        btnPrev.disabled = currentSlide === 1;
+        btnNext.disabled = currentSlide === TOTAL;
+
+        const links = drawerList.querySelectorAll('a');
+        links.forEach((a, i) => {
+          if (i + 1 === currentSlide) {
+            a.setAttribute('aria-current', 'page');
+          } else {
+            a.removeAttribute('aria-current');
+          }
+        });
+
+        if (updateHash !== false) {
+          history.replaceState(null, '', '#' + currentSlide);
+        }
+
+        document.title = titles[currentSlide - 1] + ' · Modelos de Classificação de Imagens';
+
+        fitSlidesToWindow();
+      }
+
+      function nextSlide() { goToSlide(currentSlide + 1); }
+      function prevSlide() { goToSlide(currentSlide - 1); }
+
+      function fitSlidesToWindow() {
+        const baseW = 1280;
+        const baseH = 720;
+        const padX = 40;
+        const padY = 90;
+        const availW = Math.max(320, window.innerWidth - padX);
+        const availH = Math.max(240, window.innerHeight - padY);
+        const scale = Math.min(availW / baseW, availH / baseH);
+
+        slides.forEach(slide => {
+          slide.style.transform = 'scale(' + scale + ')';
+        });
+      }
+
+      function openDrawer() {
+        drawer.classList.add('open');
+        drawerBackdrop.classList.add('open');
+        btnMenu.setAttribute('aria-expanded', 'true');
+        topBar.classList.add('visible');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        drawerBackdrop.classList.remove('open');
+        btnMenu.setAttribute('aria-expanded', 'false');
+      }
+
+      function toggleDrawer() {
+        if (drawer.classList.contains('open')) {
+          closeDrawer();
+        } else {
+          openDrawer();
+        }
+      }
+
+      function isFullscreen() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+      }
+
+      function toggleFullscreen() {
+        const el = document.documentElement;
+        try {
+          if (!isFullscreen()) {
+            if (el.requestFullscreen) el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      function updateFullscreenIcon() {
+        if (isFullscreen()) {
+          btnFull.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+          btnFull.setAttribute('aria-label', 'Sair da tela cheia');
+        } else {
+          btnFull.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+          btnFull.setAttribute('aria-label', 'Alternar tela cheia');
+        }
+      }
+
+      btnPrev.addEventListener('click', prevSlide);
+      btnNext.addEventListener('click', nextSlide);
+      btnHome.addEventListener('click', () => goToSlide(1));
+      btnMenu.addEventListener('click', toggleDrawer);
+      drawerClose.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+      btnFull.addEventListener('click', toggleFullscreen);
+      coverStart.addEventListener('click', () => goToSlide(2));
+
+      document.addEventListener('fullscreenchange', updateFullscreenIcon);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenIcon);
+
+      document.addEventListener('keydown', function(e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        const tag = (e.target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+        switch (e.key) {
+          case 'ArrowRight':
+          case 'PageDown':
+            e.preventDefault();
+            nextSlide();
+            break;
+          case 'ArrowLeft':
+          case 'PageUp':
+            e.preventDefault();
+            prevSlide();
+            break;
+          case ' ':
+            if (e.target === document.body) {
+              e.preventDefault();
+              nextSlide();
+            }
+            break;
+          case 'Home':
+            e.preventDefault();
+            goToSlide(1);
+            break;
+          case 'End':
+            e.preventDefault();
+            goToSlide(TOTAL);
+            break;
+          case 'f':
+          case 'F':
+            e.preventDefault();
+            toggleFullscreen();
+            break;
+          case 'i':
+          case 'I':
+            e.preventDefault();
+            toggleDrawer();
+            break;
+          case 'Escape':
+            closeDrawer();
+            break;
+        }
+      });
+
+      let touchStartX = null;
+      let touchStartY = null;
+      const deck = document.getElementById('deck-viewport');
+      deck.addEventListener('touchstart', function(e) {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      deck.addEventListener('touchend', function(e) {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          if (dx < 0) nextSlide();
+          else prevSlide();
+        }
+      }, { passive: true });
+
+      function readHash() {
+        const m = /^#(\d+)$/.exec(window.location.hash);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n >= 1 && n <= TOTAL) {
+            goToSlide(n, false);
+          }
+        }
+      }
+
+      window.addEventListener('hashchange', readHash);
+      window.addEventListener('resize', fitSlidesToWindow);
+
+      let topBarTimer = null;
+      function showTopBar() {
+        topBar.classList.add('visible');
+        clearTimeout(topBarTimer);
+        topBarTimer = setTimeout(() => {
+          if (currentSlide > 1) topBar.classList.remove('visible');
+        }, 3000);
+      }
+
+      document.addEventListener('mousemove', function(e) {
+        if (e.clientY < 70) {
+          topBar.classList.add('visible');
+        }
+      });
+
+      document.addEventListener('mousemove', function() {
+        showTopBar();
+      });
+
+      updateFullscreenIcon();
+      readHash();
+      goToSlide(currentSlide, false);
+      fitSlidesToWindow();
+    })();
+  </script>
+</body>
+</html>
