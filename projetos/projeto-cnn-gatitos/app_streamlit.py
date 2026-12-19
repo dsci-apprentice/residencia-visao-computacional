@@ -93,7 +93,7 @@ def carregar_metricas_referencia(caminho_checkpoint: str) -> dict | None:
 def extrair_acuracia_referencia(dados_json: dict | None) -> str | None:
     if not isinstance(dados_json, dict):
         return None
-    for chave in ("acuracia_teste", "test_accuracy", "acuracia_validacao", "val_accuracy", "acuracia"):
+    for chave in ("melhor_acuracia_validacao_pct", "acuracia_teste", "test_accuracy", "acuracia_validacao", "val_accuracy", "acuracia"):
         valor = dados_json.get(chave)
         if isinstance(valor, (int, float)):
             pct = valor * 100 if valor <= 1.0 else valor
