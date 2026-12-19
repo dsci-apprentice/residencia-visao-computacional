@@ -33,7 +33,7 @@ Os resultados da pesquisa estão organizados em relatórios HTML e artefatos vis
 - Diagnósticos e monitoramento de hardware.
 - Benchmark comparativo entre ambientes Windows e Linux.
 
-**[Acessar Portal Consolidado de Resultados — GitHub Pages](https://dsci-apprentice.github.io/projeto-cnn-gatitos/)**
+**[Acessar Portal Consolidado de Resultados — GitHub Pages](https://dsci-apprentice.github.io/residencia-visao-computacional/)**
 
 Os relatórios são disponibilizados para consulta diretamente pelo navegador, sem necessidade de download.
 
@@ -63,6 +63,8 @@ projeto-cnn-gatitos/
 ## 4. Ambiente Computacional e Reprodutibilidade
 
 O projeto foi desenvolvido e validado com **Python 3.12**, contemplando execução em CPU e GPU, conforme a disponibilidade de hardware e as configurações de cada experimento.
+
+Execute os comandos a seguir **dentro da pasta do projeto** (`projetos/projeto-cnn-gatitos`).
 
 ### Windows (PowerShell)
 
@@ -120,7 +122,7 @@ A bancada de inferência está hospedada no Streamlit Community Cloud e pode ser
 
 ### Execução local
 
-Com o ambiente virtual ativado e as dependências instaladas:
+Com o ambiente virtual ativado, a partir da pasta do projeto (`projetos/projeto-cnn-gatitos`):
 
 ```bash
 streamlit run app_streamlit.py
