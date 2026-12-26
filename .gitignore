@@ -1,4 +1,4 @@
-﻿# ambientes virtuais e caches Python
+# ambientes virtuais e caches Python
 .venv/
 venv/
 env/
@@ -25,3 +25,9 @@ dataset_externo/
 *.pem
 *.key
 secrets*
+
+# saidas, runs e pesos locais dos projetos
+projetos/detecao-objetos/outputs/
+projetos/detecao-objetos/runs/
+projetos/detecao-objetos/weights/
+projetos/projeto-cnn-gatitos/outputs/

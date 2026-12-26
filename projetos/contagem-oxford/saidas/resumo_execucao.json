@@ -1,0 +1,31 @@
+{
+  "modelo": "RFDETRSmall",
+  "dataset": "almightyj/oxford-town-centre",
+  "frames_lidos": 1500,
+  "frames_inferidos": 750,
+  "frame_step": 2,
+  "infer_scale": 0.6,
+  "fps_video": 25.003,
+  "resolucao": "1920x1080",
+  "linha_y_px": 626.4,
+  "margem_y_px": 12.0,
+  "confianca_min": 0.45,
+  "tempo_execucao_s": 575.85,
+  "fps_efetivo_inferencia": 1.3,
+  "total_deteccoes_brutas": 11555,
+  "predicao": {
+    "total": 42,
+    "descendo": 18,
+    "subindo": 24
+  },
+  "ground_truth": {
+    "total": 40,
+    "descendo": 17,
+    "subindo": 23
+  },
+  "arquivos": {
+    "preview_mp4": "C:\\Users\\SantosJ\\Downloads\\projeto-contagem-oxford\\contagem_oxford\\saidas\\preview_contagem.mp4",
+    "contagem_pred_csv": "C:\\Users\\SantosJ\\Downloads\\projeto-contagem-oxford\\contagem_oxford\\saidas\\contagem_pred.csv",
+    "contagem_gt_csv": "C:\\Users\\SantosJ\\Downloads\\projeto-contagem-oxford\\contagem_oxford\\saidas\\contagem_gt.csv"
+  }
+}
