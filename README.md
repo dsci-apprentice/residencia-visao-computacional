@@ -1,4 +1,4 @@
-﻿# Computer Vision Residency — Supporting Notes
+# Computer Vision Residency — Supporting Notes
 
 Theoretical notes, leveling notebooks, and experimental references from the Instituto Eldorado computer vision residency (Aug–Dec 2026). For standalone project showcases, see the `projetos/` directories below.
 
