@@ -1,4 +1,4 @@
-# ambientes virtuais e caches Python
+# ambientes virtuais e caches python
 .venv/
 venv/
 env/
@@ -8,7 +8,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Configuracoes locais de editor
+# configuracoes locais de editor
 .vscode/settings.json
 
 # datasets, pesos de modelos e arquivos gerados pesados
@@ -27,6 +27,7 @@ dataset_externo/
 secrets*
 
 # saidas, runs e pesos locais dos projetos
+projetos/contagem-oxford/outputs/
 projetos/detecao-objetos/outputs/
 projetos/detecao-objetos/runs/
 projetos/detecao-objetos/weights/
