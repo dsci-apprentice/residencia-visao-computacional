@@ -1,56 +1,56 @@
-﻿# Classificação de Felinos Silvestres — Pipeline Experimental e Inferência (PyTorch)
+﻿# Wild Felid Classification — Experimental Pipeline and Inference (PyTorch)
 
-Projeto de **Pesquisa & Desenvolvimento (P&D)** em Visão Computacional e Deep Learning. Classifica imagens em **10 espécies de felinos silvestres** a partir do dataset *Cats in the Wild* (Kaggle: `gpiosenka/cats-in-the-wild-image-classification`).
+**Research & Development (R&D)** project in Computer Vision and Deep Learning. Classifies images into **10 wild felid species** from the *Cats in the Wild* dataset (Kaggle: `gpiosenka/cats-in-the-wild-image-classification`).
 
-O repositório reúne o pipeline completo: preparação dos dados, três estratégias de modelagem, avaliação, monitoramento de hardware, comparação entre execuções e uma bancada interativa de inferência.
+The repository brings together the full pipeline: data preparation, three modeling strategies, evaluation, hardware monitoring, run-to-run comparisons, and an interactive inference workbench.
 
-| Recurso | Link |
+| Resource | Link |
 |---|---|
-| Aplicação de inferência (Streamlit) | https://felinos-mobilenet-ft.streamlit.app/ |
-| Relatórios técnicos (GitHub Pages) | https://dsci-apprentice.github.io/residencia-visao-computacional/ |
+| Inference app (Streamlit) | [https://felinos-mobilenet-ft.streamlit.app/](https://felinos-mobilenet-ft.streamlit.app/) |
+| Technical reports (GitHub Pages) | [https://dsci-apprentice.github.io/residencia-visao-computacional/](https://dsci-apprentice.github.io/residencia-visao-computacional/) |
 
-## Sumário
+## Contents
 
-1. [Estrutura do repositório](#1-estrutura-do-repositório)
-2. [Ambiente](#2-ambiente)
-3. [Modelagem e resultados](#3-modelagem-e-resultados)
-4. [Como reproduzir](#4-como-reproduzir)
-5. [Aplicação de inferência](#5-aplicação-de-inferência)
-6. [Notas sobre os experimentos](#6-notas-sobre-os-experimentos)
+1. [Repository structure](#1-repository-structure)
+2. [Environment](#2-environment)
+3. [Modeling and results](#3-modeling-and-results)
+4. [How to reproduce](#4-how-to-reproduce)
+5. [Inference app](#5-inference-app)
+6. [Notes on the experiments](#6-notes-on-the-experiments)
 
-## 1. Estrutura do repositório
+## 1. Repository structure
 
-Todos os caminhos abaixo são relativos à pasta `projetos/projeto-cnn-gatitos/`.
+All paths below are relative to `projetos/projeto-cnn-gatitos/`.
 
 ```text
 projeto-cnn-gatitos/
-├── 01_explorar_dataset.py             # inspeção do dataset e caracterização visual
-├── 02_redividir_dados.py              # divisão por espécie em train / valid / test
-├── 03_data_augmentation.py            # estratégias de aumento e pré-processamento
-├── 04_carregamento_dataset.py         # dataloaders e pipeline de tensores pytorch
-├── 05_modelo_cnn.py                   # arquitetura cnn baseline (treinamento do zero)
-├── 06_treinar_modelo.py               # loop de treinamento, checkpoints e tempos
-├── 07_avaliar_modelo.py               # avaliação estatística e métricas por classe
-├── 08_monitoramento_hardware.py       # metadados de hardware e sistema operacional
-├── 09_transfer_learning_mobilenet.py  # mobilenetv2 com camadas congeladas
-├── 10_fine_tuning_mobilenet.py        # mobilenetv2 com fine-tuning
-├── 11_comparacao_modelos.py           # consolidação comparativa dos três modelos
-├── 12_teste_externo_cnn.py            # avaliação de generalização em conjunto externo
-├── app_streamlit.py                   # bancada interativa de inferência
-├── index.html                         # portal de acesso aos relatórios
-├── levantamento_projeto.py            # levantamento de arquivos do projeto
-├── inventario_essencial.json          # inventário gerado pelo levantamento
-├── scripts_documentacao/              # geração dos relatórios html
-├── outputs/                           # checkpoints, gráficos e métricas por sistema operacional
-├── relatorios/                        # relatórios técnicos em html e json
-├── dados_reorganizados/               # gerada pelo 02: train/, valid/ e test/ (não versionada)
-├── venv/                              # ambiente virtual local (não versionado)
-└── requirements.txt                   # dependências com versões fixadas
+├── 01_explorar_dataset.py             # dataset inspection and visual characterization
+├── 02_redividir_dados.py              # per-species split into train / valid / test
+├── 03_data_augmentation.py            # augmentation and preprocessing strategies
+├── 04_carregamento_dataset.py         # dataloaders and pytorch tensor pipeline
+├── 05_modelo_cnn.py                   # baseline cnn architecture (trained from scratch)
+├── 06_treinar_modelo.py               # training loop, checkpoints, and runtimes
+├── 07_avaliar_modelo.py               # statistical evaluation and per-class metrics
+├── 08_monitoramento_hardware.py       # hardware and operating system metadata
+├── 09_transfer_learning_mobilenet.py  # mobilenetv2 with frozen layers
+├── 10_fine_tuning_mobilenet.py        # mobilenetv2 with fine-tuning
+├── 11_comparacao_modelos.py           # side-by-side consolidation of the three models
+├── 12_teste_externo_cnn.py            # generalization evaluation on an external set
+├── app_streamlit.py                   # interactive inference workbench
+├── index.html                         # portal for accessing reports
+├── levantamento_projeto.py            # project file inventory script
+├── inventario_essencial.json          # inventory generated by the script
+├── scripts_documentacao/              # html report generation
+├── outputs/                           # checkpoints, charts, and metrics per OS
+├── relatorios/                        # technical reports in html and json
+├── dados_reorganizados/               # generated by 02: train/, valid/, and test/ (untracked)
+├── venv/                              # local virtual environment (untracked)
+└── requirements.txt                   # pinned dependencies
 ```
 
-## 2. Ambiente
+## 2. Environment
 
-O projeto foi desenvolvido com **Python 3.12**. As dependências estão com versões fixadas no `requirements.txt`. Execute os comandos a seguir **dentro da pasta do projeto**.
+The project was developed with **Python 3.12**. Dependencies are pinned in `requirements.txt`. Run the commands below **inside the project folder**.
 
 ### Windows (PowerShell)
 
@@ -60,7 +60,7 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-Se o PowerShell bloquear a ativação, execute uma vez:
+If PowerShell blocks activation, run once:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
@@ -74,104 +74,104 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-O `requirements.txt` instala o PyTorch na versão de CPU disponível no PyPI. Para usar GPU, instale a build correspondente ao seu CUDA antes do restante das dependências.
+`requirements.txt` installs the CPU PyTorch build available on PyPI. To use a GPU, install the build matching your CUDA version before the remaining dependencies.
 
-## 3. Modelagem e resultados
+## 3. Modeling and results
 
-### Estratégias
+### Strategies
 
-As imagens foram redimensionadas para `128x128`, em três canais (`RGB`), com normalização pelas estatísticas do ImageNet.
+Images were resized to `128x128` across three channels (`RGB`) and normalized with ImageNet statistics.
 
-| Estratégia | Abordagem | Implementação |
+| Strategy | Approach | Implementation |
 |---|---|---|
-| CNN Customizada | Treinamento do zero (*baseline*) | `05_modelo_cnn.py` |
-| MobileNetV2 | Transfer Learning com extrator congelado | `09_transfer_learning_mobilenet.py` |
-| MobileNetV2 | Fine-Tuning das camadas finais (`features[14:]`) | `10_fine_tuning_mobilenet.py` |
+| Custom CNN | Trained from scratch (*baseline*) | `05_modelo_cnn.py` |
+| MobileNetV2 | Transfer Learning with frozen backbone | `09_transfer_learning_mobilenet.py` |
+| MobileNetV2 | Fine-Tuning upper layers (`features[14:]`) | `10_fine_tuning_mobilenet.py` |
 
-O Fine-Tuning usa Adam, taxa de aprendizado `1e-4`, batch de 32, 10 épocas, espelhamento horizontal no treino e semente `42`.
+Fine-Tuning uses Adam, learning rate `1e-4`, batch size 32, 10 epochs, horizontal flip during training, and seed `42`.
 
-### Resultados na divisão atual
+### Results on the current split
 
-Os valores vêm dos relatórios JSON de cada modelo, gerados pelo pipeline de execução no Windows. São métricas de **validação**.
+Values come from each model's JSON reports generated by the Windows run pipeline. These are **validation** metrics.
 
-| Estratégia | Acurácia de validação | Tempo total |
+| Strategy | Validation accuracy | Total time |
 |---|---|---|
-| CNN Customizada (do zero) | 75,21% | 30,6 min |
-| MobileNetV2 (Transfer Learning) | 91,60% | 24,6 min |
-| MobileNetV2 (Fine-Tuning) | 93,28% | 7,39 min |
+| Custom CNN (from scratch) | 75.21% | 30.6 min |
+| MobileNetV2 (Transfer Learning) | 91.60% | 24.6 min |
+| MobileNetV2 (Fine-Tuning) | 93.28% | 7.39 min |
 
-Na execução do Fine-Tuning, a melhor época foi a **7 de 10**.
+In the Fine-Tuning run, the best epoch was **7 of 10**.
 
-### Execução anterior (divisão antiga)
+### Previous run (legacy split)
 
-Antes da revisão do script `02`, os resultados foram gerados com outra divisão dos dados. Eles são mantidos apenas como registro e não devem ser comparados com a tabela acima.
+Before revising script `02`, results were generated with a different data split. They are kept for reference only and should not be compared directly against the table above.
 
-| Execução | Máquina | PyTorch | Acurácia de validação | Melhor época | Tempo total |
+| Run | Machine | PyTorch | Validation accuracy | Best epoch | Total time |
 |---|---|---|---|---|---|
-| Windows | Intel, 8 núcleos, CPU | 2.15.0+cpu | 93,28% | 10 / 10 | 27,45 min |
-| Linux | Outra máquina, 8 núcleos, CPU | 2.15.0+cu132 | 92,44% | 7 / 10 | 19,60 min |
+| Windows | Intel, 8 cores, CPU | 2.15.0+cpu | 93.28% | 10 / 10 | 27.45 min |
+| Linux | Other machine, 8 cores, CPU | 2.15.0+cu132 | 92.44% | 7 / 10 | 19.60 min |
 
-### Modelo de referência
+### Reference model
 
-A estratégia **MobileNetV2 com Fine-Tuning** é o modelo usado na aplicação de inferência. Os pesos disponíveis no repositório são os da execução atual no Windows, com 93,28% de acurácia de validação. Não há, no repositório, uma avaliação em conjunto de teste para esse modelo.
+**MobileNetV2 with Fine-Tuning** is the model used in the inference app. The weights available in the repository come from the current Windows run, with 93.28% validation accuracy. There is no test-set evaluation for this model in the repository.
 
-## 4. Como reproduzir
+## 4. How to reproduce
 
-Execute os passos a seguir a partir da pasta do projeto (`projetos/projeto-cnn-gatitos`), com o ambiente da seção 2 ativado. Os scripts usam caminhos relativos à pasta de execução.
+Run the steps below from the project folder (`projetos/projeto-cnn-gatitos`) with the environment from section 2 activated. Scripts use paths relative to the working directory.
 
-**1. Gerar `dados_reorganizados/`.**
+**1. Generate `dados_reorganizados/`.**
 
 ```bash
 python 02_redividir_dados.py
 ```
 
-O script baixa o dataset `gpiosenka/cats-in-the-wild-image-classification` pelo `kagglehub`, o que pode exigir credenciais do Kaggle. Em seguida, reúne as imagens de cada espécie, ordena a lista e a divide em 80% para treino, 10% para validação e 10% para teste, com semente `42`. As cópias vão para `dados_reorganizados/train/`, `valid/` e `test/`, com o nome prefixado pela pasta de origem (por exemplo, `train_1.jpg`).
+The script downloads `gpiosenka/cats-in-the-wild-image-classification` via `kagglehub`, which may require Kaggle credentials. It then collects images per species, sorts the list, and splits it 80% train, 10% validation, and 10% test with seed `42`. Copies go to `dados_reorganizados/train/`, `valid/`, and `test/`, prefixed with the source folder name (for example, `train_1.jpg`).
 
-Se `dados_reorganizados/` já existir, o script a apaga inteira antes de recriá-la.
+If `dados_reorganizados/` already exists, the script deletes it completely before recreating it.
 
-**2. Treinar o Fine-Tuning.**
+**2. Train Fine-Tuning.**
 
 ```bash
 python 10_fine_tuning_mobilenet.py
 ```
 
-O treino usa apenas `train/` e `valid/`. Os arquivos de `outputs/<sistema>/03_fine_tuning/runs/run_001/` são sobrescritos a cada execução.
+Training uses only `train/` and `valid/`. Files under `outputs/<os>/03_fine_tuning/runs/run_001/` are overwritten on each run.
 
-**3. Abrir a aplicação.**
+**3. Launch the app.**
 
 ```bash
 streamlit run app_streamlit.py
 ```
 
-## 5. Aplicação de inferência
+## 5. Inference app
 
-A aplicação está disponível online em https://felinos-mobilenet-ft.streamlit.app/ e pode ser executada localmente com o comando acima. A inferência roda em **CPU**.
+The app is available online at [https://felinos-mobilenet-ft.streamlit.app/](https://felinos-mobilenet-ft.streamlit.app/) and can be run locally with the command above. Inference runs on **CPU**.
 
-### Funcionalidades
+### Features
 
-- **Upload de imagens** em JPG, JPEG ou PNG.
-- **Classificação multiclasse** entre as 10 espécies.
-- **Confiança Top-1** e **margem sobre o Top-2**, em pontos percentuais.
-- **Ranking Top-3** e **distribuição completa** das probabilidades.
-- **Acurácia de validação** do checkpoint selecionado.
+- **Image upload** in JPG, JPEG, or PNG.
+- **Multiclass classification** across all 10 species.
+- **Top-1 confidence** and **margin over Top-2**, in percentage points.
+- **Top-3 ranking** and **full probability distribution**.
+- **Validation accuracy** for the selected checkpoint.
 
-### Comportamento
+### Behavior
 
-- **Checkpoints:** a aplicação lista todos os arquivos `.pth` dentro de `outputs/`. Hoje há apenas um: `outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth`.
-- **Acurácia exibida:** lida do `10_relatorio_fine_tuning.json` na mesma pasta do checkpoint.
-- **Classes:** a lista vem das subpastas de `dados_reorganizados/train/`, ou do cache do kagglehub, se essa pasta não existir. Sem nenhuma das duas, a aplicação usa as 10 espécies padrão.
-- **Verificação de classes:** se o número de classes configuradas for diferente do esperado pelo checkpoint, a aplicação mostra um aviso e não executa a predição.
-- **Pré-processamento:** a imagem é convertida para RGB e redimensionada para `128x128`, sem preservar a proporção original.
+- **Checkpoints:** the app lists all `.pth` files under `outputs/`. Currently there is only one: `outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth`.
+- **Displayed accuracy:** read from `10_relatorio_fine_tuning.json` in the same folder as the checkpoint.
+- **Classes:** loaded from `dados_reorganizados/train/` subfolders, or from the kagglehub cache if that folder does not exist. If neither is available, the app falls back to the 10 default species.
+- **Class-count check:** if the configured class count does not match what the checkpoint expects, the app shows a warning and skips prediction.
+- **Preprocessing:** images are converted to RGB and resized to `128x128` without preserving aspect ratio.
 
-## 6. Notas sobre os experimentos
+## 6. Notes on the experiments
 
-- **Métricas de validação.** A acurácia reportada para o Fine-Tuning é de validação. A mesma métrica foi usada para escolher o melhor checkpoint, por isso ela tende a ser um pouco otimista. O repositório não traz uma avaliação em conjunto de teste para esse modelo.
-- **Divisão dos dados.** A versão anterior do `02` copiava as imagens com o nome original. Como o dataset traz `train/`, `valid/` e `test/` com nomes repetidos, uma imagem podia sobrescrever outra sem aviso. A versão atual prefixa os nomes e interrompe a execução se encontrar nomes repetidos dentro de uma mesma classe.
-- **Reprodutibilidade da divisão.** Com os mesmos arquivos de origem e a mesma semente, a lista é ordenada antes do embaralhamento, o que torna a divisão repetível em uma mesma máquina. Essa repetibilidade entre máquinas ainda não foi verificada.
-- **Número de épocas.** O treino foi limitado a 10 épocas. Na execução anterior, a melhor época foi a última, o que indica que a acurácia ainda estava subindo. Na execução atual, a melhor época foi a 7, então o número de épocas afeta o resultado de forma diferente em cada divisão.
-- **Tempos de execução.** O Fine-Tuning levou 27,45 min na execução anterior e 7,39 min na atual, com o mesmo script. A causa dessa diferença não foi identificada. Os tempos não devem ser usados como comparação de desempenho.
-- **Teste externo.** O relatório `12_teste_externo_cnn.json` está em `outputs/*/01_cnn_scratch/` e foi gerado com a divisão anterior. Ele não foi reexecutado após a revisão do `02`.
-- **Duas máquinas.** Os resultados da execução anterior vêm de máquinas diferentes, com builds do PyTorch e configurações de carregamento diferentes. Por isso não atribuem a diferença a um fator específico.
-- **Checkpoint versionado.** O repositório contém os pesos da execução atual no Windows. Os pesos da execução do Linux não estão versionados, então os relatórios dela podem ser consultados, mas o modelo não pode ser carregado a partir dessa pasta.
-- **Redimensionamento sem proporção.** Imagens com proporções muito diferentes de `1:1` são esticadas para `128x128`, o que pode afetar a predição.
-- **Publicação pública.** O GitHub Pages publica a pasta inteira do projeto, incluindo `outputs/`, `relatorios/` e o arquivo `.pth`.
+- **Validation metrics.** The reported Fine-Tuning accuracy is on validation. The same metric selected the best checkpoint, so it tends to be optimistic. The repository has no test-set evaluation for this model.
+- **Data split.** The earlier version of `02` copied images using their original filenames. Because the dataset includes `train/`, `valid/`, and `test/` with colliding names, one image could silently overwrite another. The current version prefixes filenames and aborts if duplicate names appear within the same class.
+- **Split reproducibility.** Given the same source files and seed, the list is sorted before shuffling, making the split repeatable on the same machine. Cross-machine repeatability has not been verified.
+- **Epoch count.** Training was capped at 10 epochs. In the previous run, the best epoch was the last one, indicating accuracy was still climbing. In the current run, epoch 7 was best, so epoch count affects outcomes differently per split.
+- **Runtimes.** Fine-Tuning took 27.45 min in the previous run and 7.39 min in the current one with the same script. The cause of that gap has not been identified, so runtimes should not be treated as a performance benchmark.
+- **External test.** `12_teste_externo_cnn.json` sits under `outputs/*/01_cnn_scratch/` and reflects the previous split. It was not re-run after the `02` revision.
+- **Two machines.** Previous-run results come from different machines with different PyTorch builds and loading settings, so they do not isolate a single cause.
+- **Tracked checkpoint.** The repository stores weights from the current Windows run. Linux run weights are not tracked, so its reports can be read but the model cannot be loaded from that folder.
+- **Aspect-ratio distortion.** Images far from `1:1` are stretched to `128x128`, which can affect predictions.
+- **Public publishing.** GitHub Pages publishes the entire project folder, including `outputs/`, `relatorios/`, and the `.pth` file.
