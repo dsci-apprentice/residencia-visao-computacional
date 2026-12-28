@@ -8,7 +8,7 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# configuracoes locais de editor
+# configurações locais de editor
 .vscode/settings.json
 
 # datasets, pesos de modelos e arquivos gerados pesados
@@ -19,14 +19,14 @@ dataset_externo/
 *.ckpt
 *.onnx
 
-# credenciais, tokens e arquivos locais sensiveis
+# credenciais, tokens e arquivos locais sensíveis
 .env
 .env.*
 *.pem
 *.key
 secrets*
 
-# saidas, runs e pesos locais dos projetos
+# saídas, runs e pesos locais dos projetos
 projetos/contagem-oxford/outputs/
 projetos/detecao-objetos/outputs/
 projetos/detecao-objetos/runs/
