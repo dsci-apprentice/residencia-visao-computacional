@@ -1,16 +1,22 @@
-﻿# Residência em Visão Computacional
+﻿# Computer Vision Residency — Supporting Notes
 
-Repositório central com estudos, experimentos e projetos desenvolvidos na área de Visão Computacional e Aprendizado Profundo aplicado a imagens.
+Theoretical notes, leveling notebooks, and experimental references from the Instituto Eldorado computer vision residency (Aug–Dec 2026). For standalone project showcases, see the `projetos/` directories below.
 
-## Organização do Repositório
+- **Feline Classification (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/`
+- **Person Detection (`detecao-objetos`):** `projetos/detecao-objetos/`
+- **Oxford Town Centre Tracking (`contagem-oxford`):** `projetos/contagem-oxford/`
 
-- `docs/`: documentação transversal e notas técnicas de apoio.
-- `estudos/`: notebooks e materiais de nivelamento e análise comparativa de ferramentas (`OpenCV` e `scikit-image`).
-- `experimentos/`: implementações práticas exploratórias em processamento de imagens.
-- `projetos/`: projetos completos e estruturados, incluindo o `projeto-cnn-gatitos`.
+## Repository Layout
 
-## Navegação Rápida
+- `docs/`: cross-cutting documentation, technical notes, and HTML reports.
+- `estudos/`: leveling notebooks and comparative analyses (`OpenCV` and `scikit-image`).
+- `experimentos/`: exploratory image processing implementations.
+- `projetos/`: consolidated projects (`projeto-cnn-gatitos`, `detecao-objetos`, and `contagem-oxford`).
 
-- **Nivelamento em Visão Computacional:** `estudos/nivelamento-visao-computacional/`
-- **Treino Prático em Visão Computacional:** `experimentos/visao-computacional-treino-pratico/`
-- **Classificação de Felinos com CNN (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/`
+## Quick Navigation
+
+- **Computer Vision Leveling:** `estudos/nivelamento-visao-computacional/`
+- **Hands-On Computer Vision:** `experimentos/visao-computacional-treino-pratico/`
+- **Feline Classification (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/`
+- **Person Detection (`detecao-objetos`):** `projetos/detecao-objetos/`
+- **Oxford Town Centre Tracking (`contagem-oxford`):** `projetos/contagem-oxford/`
