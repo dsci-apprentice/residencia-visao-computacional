@@ -1,4 +1,4 @@
-# Classificação de Felinos Silvestres — Pipeline Experimental e Inferência (PyTorch)
+﻿# Classificação de Felinos Silvestres — Pipeline Experimental e Inferência (PyTorch)
 
 Projeto de **Pesquisa & Desenvolvimento (P&D)** em Visão Computacional e Deep Learning. Classifica imagens em **10 espécies de felinos silvestres** a partir do dataset *Cats in the Wild* (Kaggle: `gpiosenka/cats-in-the-wild-image-classification`).
 
@@ -108,7 +108,7 @@ Antes da revisão do script `02`, os resultados foram gerados com outra divisão
 
 | Execução | Máquina | PyTorch | Acurácia de validação | Melhor época | Tempo total |
 |---|---|---|---|---|---|
-| Windows | Intel, 8 núcleos, CPU | 2.15.0+cpu | 94,96% | 10 / 10 | 27,45 min |
+| Windows | Intel, 8 núcleos, CPU | 2.15.0+cpu | 93,28% | 10 / 10 | 27,45 min |
 | Linux | Outra máquina, 8 núcleos, CPU | 2.15.0+cu132 | 92,44% | 7 / 10 | 19,60 min |
 
 ### Modelo de referência
