@@ -119,15 +119,31 @@ def carregar_modelo(checkpoint_path_str: str) -> tuple[nn.Module, int]:
     if isinstance(state_dict, dict) and "model_state_dict" in state_dict:
         state_dict = state_dict["model_state_dict"]
 
-    # infere número de classes pela camada final do classificador
+    # detecta cabeça sequencial em classifier[1] (ex.: Dropout + Linear -> classifier.1.1.*)
+    usa_seq_head = any(k.startswith("classifier.1.1.") for k in state_dict)
     num_classes = len(CLASSES_PADRAO)
+
     for chave, tensor in state_dict.items():
-        if chave.endswith("classifier.1.weight") or chave.endswith("classifier.weight"):
+        if chave in (
+            "classifier.1.1.weight",
+            "classifier.1.weight",
+            "classifier.weight",
+        ):
             num_classes = int(tensor.shape[0])
             break
 
     modelo = models.mobilenet_v2(weights=None)
-    modelo.classifier[1] = nn.Linear(modelo.last_channel, num_classes)
+    if usa_seq_head:
+        dropout_p = 0.2
+        if "classifier.1.0.p" in state_dict:
+            dropout_p = float(state_dict["classifier.1.0.p"])
+        modelo.classifier[1] = nn.Sequential(
+            nn.Dropout(p=dropout_p),
+            nn.Linear(modelo.last_channel, num_classes),
+        )
+    else:
+        modelo.classifier[1] = nn.Linear(modelo.last_channel, num_classes)
+
     modelo.load_state_dict(state_dict)
     modelo.eval()
     return modelo, num_classes
