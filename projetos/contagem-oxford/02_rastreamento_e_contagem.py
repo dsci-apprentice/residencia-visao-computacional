@@ -13,17 +13,16 @@ import numpy as np
 DATASET_SLUG = "almightyj/oxford-town-centre"
 PASTA_SAIDA = Path(__file__).resolve().parent / "saidas"
 
-# controle de execução e otimizações para cpu
-SO_FRAME_ZERO = False     # false roda o recorte com rastreamento e contagem
-SALVAR_PREVIEW = True     # true gera preview_contagem.mp4 com caixas, id e linha
-MAX_FRAMES = 1500         # cerca de 60s a 25 fps (0 = vídeo inteiro)
-FRAME_STEP = 2            # processa 1 a cada 2 frames para cortar o tempo pela metade
-INFER_SCALE = 0.6         # reduz resolução só na entrada do modelo e reescala as caixas
-CONFIANCA_MIN = 0.45      # limiar mínimo do rf-detr para aceitar uma pessoa
-LINHA_Y_REL = 0.58        # altura relativa da linha horizontal
-MARGEM_Y = 12.0           # faixa de tolerância para evitar oscilação em cima da linha
-IOU_MATCH_MIN = 0.15      # menor que 0.25 para compensar o salto do frame_step
-MAX_FRAMES_SEM_MATCH = 4  # 4 passos equivalem a 8 frames originais com frame_step=2
+SO_FRAME_ZERO = False
+SALVAR_PREVIEW = True
+MAX_FRAMES = 1500
+FRAME_STEP = 2
+INFER_SCALE = 0.6
+CONFIANCA_MIN = 0.45
+LINHA_Y_REL = 0.58
+MARGEM_Y = 12.0
+IOU_MATCH_MIN = 0.15
+MAX_FRAMES_SEM_MATCH = 4
 
 @dataclass
 class Deteccao:
@@ -42,13 +41,12 @@ class Trilha:
     y2: float
     ultimo_frame: int
     perdidos: int = 0
-    lado_anterior: int = 0  # -1 acima da linha, +1 abaixo, 0 dentro da margem
+    lado_anterior: int = 0  # -1 acima, +1 abaixo, 0 dentro da margem
     contado: bool = False
     direcao_contagem: str = ""
     frame_contagem: int | None = None
 
 def iou_box(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
-    # calcula a sobreposição (interseção / união) entre duas caixas
     ix1 = max(a[0], b[0])
     iy1 = max(a[1], b[1])
     ix2 = min(a[2], b[2])
@@ -62,7 +60,6 @@ def iou_box(a: tuple[float, float, float, float], b: tuple[float, float, float, 
     return inter / uniao if uniao > 0.0 else 0.0
 
 def lado_linha(y: float, linha_y: float, margem: float) -> int:
-    # classifica a base da caixa em relação à linha virtual
     if y < linha_y - margem:
         return -1
     if y > linha_y + margem:
@@ -77,7 +74,6 @@ class RastreadorSimples:
         self.trilhas: list[Trilha] = []
 
     def atualizar(self, deteccoes: list[Deteccao], frame_idx: int) -> list[Trilha]:
-        # associa detecções do frame atual às trilhas existentes por maior iou
         pares: list[tuple[float, int, int]] = []
         for t_idx, tr in enumerate(self.trilhas):
             box_t = (tr.x1, tr.y1, tr.x2, tr.y2)
@@ -102,7 +98,6 @@ class RastreadorSimples:
             trilhas_casadas.add(t_idx)
             dets_casadas.add(d_idx)
 
-        # abre novo id para quem não casou com nenhuma trilha anterior
         for d_idx, det in enumerate(deteccoes):
             if d_idx in dets_casadas:
                 continue
@@ -118,7 +113,6 @@ class RastreadorSimples:
             )
             self._proximo_id += 1
 
-        # mantém trilhas ausentes por até max_perdidos passos
         ativas: list[Trilha] = []
         for t_idx, tr in enumerate(self.trilhas):
             if t_idx not in trilhas_casadas:
@@ -129,7 +123,6 @@ class RastreadorSimples:
         return self.trilhas
 
 def carregar_modelo_rfdetr() -> tuple[Any, str]:
-    # prioriza rfdetrsmall para reduzir custo na cpu; cai para rfdetrbase se indisponível
     try:
         from rfdetr import RFDETRSmall  # type: ignore
         modelo = RFDETRSmall()
@@ -179,7 +172,7 @@ def prever_pessoas_rfdetr(modelo: Any, frame_bgr: np.ndarray, limiar: float, esc
         score = float(scores[i]) if i < len(scores) else 1.0
         if score < limiar:
             continue
-        # no rf-detr com pesos coco, pessoa usa class_id 1
+        # pesos coco do rf-detr usam class_id 1 para pessoa
         if classes is not None and i < len(classes):
             cid = classes[i]
             if cid is not None and str(cid) not in {"1", "person"}:
@@ -189,7 +182,6 @@ def prever_pessoas_rfdetr(modelo: Any, frame_bgr: np.ndarray, limiar: float, esc
     return deteccoes
 
 def calcular_contagem_gt(caminho_top: Path, linha_y: float, margem: float, max_frames: int) -> dict[str, Any]:
-    # aplica a mesma regra de cruzamento da linha sobre o gabarito .top
     trajetorias: dict[int, list[tuple[int, float]]] = {}
     with caminho_top.open("r", encoding="utf-8", errors="replace", newline="") as f:
         for linha in csv.reader(f):
@@ -232,6 +224,7 @@ def calcular_contagem_gt(caminho_top: Path, linha_y: float, margem: float, max_f
                         "y_base": round(y_val, 2),
                     }
                 )
+                # conta apenas o primeiro cruzamento por id para evitar duplicidade no gabarito
                 break
             lado_prev = lado_atual
 
@@ -438,7 +431,6 @@ def main() -> None:
     caminho_json.write_text(json.dumps(resumo, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(resumo, indent=2, ensure_ascii=False))
 
-    # tabela curta no terminal para leitura rápida após o json
     p_tot, g_tot = resumo["predicao"]["total"], resumo["ground_truth"]["total"]
     p_d, g_d = resumo["predicao"]["descendo"], resumo["ground_truth"]["descendo"]
     p_s, g_s = resumo["predicao"]["subindo"], resumo["ground_truth"]["subindo"]

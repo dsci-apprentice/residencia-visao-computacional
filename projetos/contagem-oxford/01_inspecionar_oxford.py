@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import json
 from pathlib import Path
 import kagglehub
@@ -10,7 +9,6 @@ except ImportError:
     cv2 = None
 
 DATASET_SLUG = "almightyj/oxford-town-centre"
-
 
 def inspecionar_video(caminho_video: Path) -> None:
     print(f"\n--- VIDEO: {caminho_video.name} ---")
@@ -34,7 +32,6 @@ def inspecionar_video(caminho_video: Path) -> None:
     print(f"  FPS: {fps:.3f}")
     print(f"  Frames: {total_frames} (~{duracao_s:.1f}s)")
 
-
 def main() -> None:
     # baixa ou recupera o cache local do dataset via kagglehub
     raiz = Path(kagglehub.dataset_download(DATASET_SLUG))
@@ -48,12 +45,10 @@ def main() -> None:
         tamanho_mb = arq.stat().st_size / (1024 * 1024)
         print(f"  {rel}  ({tamanho_mb:.2f} MB)")
 
-    # metadados do vídeo principal, se existir
     videos = [p for p in arquivos if p.suffix.lower() in {".mp4", ".avi", ".mov", ".mkv"}]
     for vid in videos:
         inspecionar_video(vid)
 
-    # amostra rápida de arquivos de anotação, calibração ou metadados
     extensoes_texto = {".csv", ".txt", ".json", ".xml", ".yaml", ".yml", ".ci", ".top"}
     amostras = [p for p in arquivos if p.suffix.lower() in extensoes_texto]
     for arq in amostras:
@@ -68,7 +63,6 @@ def main() -> None:
         linhas = arq.read_text(encoding="utf-8", errors="replace").splitlines()[:8]
         for ln in linhas:
             print(ln[:200])
-
 
 if __name__ == "__main__":
     main()

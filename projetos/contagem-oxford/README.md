@@ -4,8 +4,8 @@ Pedestrian tracking and line-crossing counting pipeline on the **Oxford Town Cen
 
 ## Key Artifacts
 
-- **Video preview:** `preview_contagem.mp4`
-- **Evaluation dashboard:** `painel_avaliacao.html`
+- **Video preview:** `saidas/preview_contagem.mp4`
+- **Evaluation dashboard:** `saidas/painel_avaliacao.html` (dynamic JSON loading via `fetch` with upload/`localStorage`/embedded fallback)
 - **Environment:** Python virtual environment (`.venv`) and UTF-8 `requirements.txt`
 
 ## Reference Run (1,500 Frames)

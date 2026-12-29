@@ -5,10 +5,9 @@ from pathlib import Path
 from typing import Any
 
 PASTA_SAIDA = Path(__file__).resolve().parent / "saidas"
-JANELA_FRAMES = 20  # tolerância de ~0.8s a 25 fps para casar predição e gabarito
+JANELA_FRAMES = 20
 
 def ler_eventos(caminho: Path, campo_id: str) -> list[dict[str, Any]]:
-    # carrega eventos ordenados por frame para facilitar o pareamento
     eventos: list[dict[str, Any]] = []
     with caminho.open("r", encoding="utf-8", newline="") as f:
         for row in csv.DictReader(f):
@@ -28,7 +27,6 @@ def parear_eventos(
     gt: list[dict[str, Any]],
     janela: int = JANELA_FRAMES,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    # casa cada evento da predição com o gt mais próximo de mesma direção dentro da janela
     candidatos: list[tuple[int, int, int]] = []
     for p_idx, ep in enumerate(pred):
         for g_idx, eg in enumerate(gt):
@@ -38,6 +36,7 @@ def parear_eventos(
             if dist <= janela:
                 candidatos.append((dist, p_idx, g_idx))
 
+    # pareamento guloso por menor distância temporal garante casamento 1:1 estável
     candidatos.sort(key=lambda item: item[0])
     pred_usados: set[int] = set()
     gt_usados: set[int] = set()
