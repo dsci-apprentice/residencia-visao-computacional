@@ -1,22 +1,19 @@
 # Computer Vision Residency — Supporting Notes
 
-Theoretical notes, leveling notebooks, and experimental references from the Instituto Eldorado computer vision residency (Aug–Dec 2026). For standalone project showcases, see the `projetos/` directories below.
+Theoretical notes, leveling notebooks, experimental references, and consolidated computer vision deliverables from the Instituto Eldorado residency (Aug–Dec 2026).
 
-- **Feline Classification (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/`
-- **Person Detection (`detecao-objetos`):** `projetos/detecao-objetos/`
-- **Oxford Town Centre Tracking (`contagem-oxford`):** `projetos/contagem-oxford/`
+- **GitHub Pages Reports:** https://dsci-apprentice.github.io/residencia-visao-computacional/
+- **Feline Inference App (Streamlit):** https://felinos-mobilenet-ft.streamlit.app/
+
+## Consolidated Projects
+
+- **Feline Classification (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/` — 10 wild felid species; MobileNetV2 Fine-Tuning (`93.28%` validation accuracy), dynamic model comparison, and interactive Streamlit workbench (`index.html` portal included).
+- **Person Detection (`detecao-objetos`):** `projetos/detecao-objetos/` — WIDER Person evaluation and pilot fine-tuning comparing YOLO26 and RF-DETR with consolidated dynamic HTML reporting.
+- **Oxford Town Centre Tracking (`contagem-oxford`):** `projetos/contagem-oxford/` — CPU-tuned `RFDETRSmall` tracking and line-crossing pipeline (`TP=34`, `FP=8`, `FN=6`, `F1=0.829`, `MAE=7.35` frames), dynamic dashboard, and `preview_contagem.mp4`.
 
 ## Repository Layout
 
-- `docs/`: cross-cutting documentation, technical notes, and HTML reports.
-- `estudos/`: leveling notebooks and comparative analyses (`OpenCV` and `scikit-image`).
-- `experimentos/`: exploratory image processing implementations.
-- `projetos/`: consolidated projects (`projeto-cnn-gatitos`, `detecao-objetos`, and `contagem-oxford`).
-
-## Quick Navigation
-
-- **Computer Vision Leveling:** `estudos/nivelamento-visao-computacional/`
-- **Hands-On Computer Vision:** `experimentos/visao-computacional-treino-pratico/`
-- **Feline Classification (`projeto-cnn-gatitos`):** `projetos/projeto-cnn-gatitos/`
-- **Person Detection (`detecao-objetos`):** `projetos/detecao-objetos/`
-- **Oxford Town Centre Tracking (`contagem-oxford`):** `projetos/contagem-oxford/`
+- `projetos/`: consolidated end-to-end pipelines (`projeto-cnn-gatitos`, `detecao-objetos`, `contagem-oxford`).
+- `estudos/nivelamento-visao-computacional/`: leveling notebooks and comparative analyses (`OpenCV` and `scikit-image`).
+- `experimentos/visao-computacional-treino-pratico/`: exploratory image processing implementations.
+- `.gitattributes`: repository-wide line-ending normalization (`LF` default, `CRLF` for `.ps1`, binary media).
