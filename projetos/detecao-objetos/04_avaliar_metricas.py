@@ -5,11 +5,12 @@ from pathlib import Path
 from typing import Any
 from PIL import Image
 
-DIR_DATASET_PADRAO = Path("outputs/wider_person_filtered")
-DIR_BASELINE_PADRAO = Path("runs/baseline")
+BASE_DIR = Path(__file__).resolve().parent
+
+DIR_DATASET_PADRAO = BASE_DIR / "outputs/wider_person_filtered"
+DIR_BASELINE_PADRAO = BASE_DIR / "runs/baseline"
 
 def configurar_utf8_console() -> None:
-    # configura a codificação do console
     for stream in (sys.stdout, sys.stderr):
         reconfig = getattr(stream, "reconfigure", None)
         if callable(reconfig):
@@ -19,14 +20,12 @@ def configurar_utf8_console() -> None:
                 pass
 
 def formatar_rotulo_ap(iou_thresh: float) -> str:
-    # formata o rótulo da métrica de acordo com o limiar de IoU (ex.: 0.50 -> AP@50)
     pct = round(iou_thresh * 100)
     if abs(iou_thresh * 100 - pct) < 1e-6:
         return f"AP@{pct}"
     return f"AP@{iou_thresh:.2f}"
 
 def iou_xyxy(a: list[float], b: list[float]) -> float:
-    # calcula a interseção sobre união entre duas caixas
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
 
@@ -47,7 +46,6 @@ def iou_xyxy(a: list[float], b: list[float]) -> float:
     return inter / union if union > 0.0 else 0.0
 
 def carregar_gt_coco(dir_dataset: Path, split: str) -> dict[str, list[list[float]]]:
-    # carrega as anotações COCO em coordenadas xyxy
     coco_path = dir_dataset / "coco" / split / "_annotations.coco.json"
     if not coco_path.exists():
         return {}
@@ -70,7 +68,6 @@ def carregar_gt_coco(dir_dataset: Path, split: str) -> dict[str, list[list[float
     return gt_por_stem
 
 def carregar_gt_yolo(dir_dataset: Path, split: str) -> dict[str, list[list[float]]]:
-    # reconstrói as caixas a partir das anotações YOLO
     lbl_dir = dir_dataset / "labels" / split
     img_dir = dir_dataset / "images" / split
     if not lbl_dir.exists() or not img_dir.exists():
@@ -105,7 +102,6 @@ def calcular_ap_iou(
     gt_por_stem: dict[str, list[list[float]]],
     iou_thresh: float = 0.50,
 ) -> float:
-    # calcula AP com o limiar de IoU informado
     total_gt = sum(len(gt_por_stem.get(s, [])) for s in preds_por_stem)
     if total_gt == 0:
         return 0.0
@@ -154,7 +150,7 @@ def calcular_ap_iou(
         recalls.append(acc_tp / total_gt)
         precisions.append(acc_tp / max(1, acc_tp + acc_fp))
 
-    # aplica o envelope de precisão
+    # envelope monotônico evita serrilhado na curva PR antes da integração
     mrec = [0.0] + recalls + [1.0]
     mpre = [0.0] + precisions + [0.0]
     for i in range(len(mpre) - 2, -1, -1):
@@ -237,7 +233,6 @@ def avaliar_modelo(
         "iou_thresh": iou_thresh,
         "score_min": score_min,
     }
-    # mantém a chave legada ap50 apenas quando o limiar for de fato 0.50
     if abs(iou_thresh - 0.50) < 1e-6:
         resultado["ap50"] = round(ap_valor, 4)
     return resultado

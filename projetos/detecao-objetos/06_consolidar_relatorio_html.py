@@ -5,14 +5,14 @@ import json
 from pathlib import Path
 from typing import Any
 
-DIR_BASELINE = Path("runs/baseline")
+BASE_DIR = Path(__file__).resolve().parent
+
+DIR_BASELINE = BASE_DIR / "runs/baseline"
 
 def ler_json(path: Path) -> dict[str, Any]:
-    # lê o json da etapa 05 em utf-8
     return json.loads(path.read_text(encoding="utf-8"))
 
 def svg_barras_metricas(modelos: dict[str, Any]) -> str:
-    # plota precision, recall e f1 por modelo em svg
     if not modelos:
         return "<p class='muted'>Sem métricas oficiais 1:1 para exibir neste split.</p>"
 
@@ -55,7 +55,6 @@ def svg_barras_metricas(modelos: dict[str, Any]) -> str:
     return "\n".join(partes)
 
 def svg_barras_tpfpfn(modelos: dict[str, Any]) -> str:
-    # plota tp, fp e fn agregados por modelo em svg
     if not modelos:
         return "<p class='muted'>Sem contagens TP/FP/FN disponíveis.</p>"
 
@@ -93,7 +92,6 @@ def svg_barras_tpfpfn(modelos: dict[str, Any]) -> str:
     return "\n".join(partes)
 
 def svg_contagem_casos(casos: list[dict[str, Any]]) -> str:
-    # compara gt (yolo_tp + yolo_fn) com contagens dos modelos por caso
     if not casos:
         return "<p class='muted'>Nenhum caso em top_casos.</p>"
     vmax = max(
@@ -146,11 +144,9 @@ def svg_contagem_casos(casos: list[dict[str, Any]]) -> str:
     return "\n".join(partes)
 
 def takeaway_html(texto: str) -> str:
-    # renderiza faixa curta de leitura de p&d para cada seção
     return f"<p class='takeaway'><strong>Takeaway:</strong> {texto}</p>"
 
 def tabela_sintese_html(modelos: dict[str, Any], casos: list[dict[str, Any]]) -> str:
-    # monta tabela síntese comparativa a partir do json da etapa 05
     if not modelos:
         return "<p class='muted'>Sem métricas oficiais 1:1 para síntese comparativa.</p>"
     y = modelos.get("yolo26", {})
@@ -174,7 +170,6 @@ def tabela_sintese_html(modelos: dict[str, Any], casos: list[dict[str, Any]]) ->
     )
 
 def conclusao_html(modelos: dict[str, Any], casos: list[dict[str, Any]], gt_ok: bool, split: str) -> str:
-    # gera síntese conclusiva automática a partir das métricas do json
     if not gt_ok or not modelos:
         return (
             f"<p>No split <code>{html.escape(split)}</code> não há GT oficial elegível para conclusões de acurácia; "
@@ -206,7 +201,6 @@ def conclusao_html(modelos: dict[str, Any], casos: list[dict[str, Any]], gt_ok: 
     return "<p>Métricas parciais disponíveis; consulte a tabela síntese e o painel visual para a leitura final.</p>"
 
 def obs_html(resumo: dict[str, Any], json_path: Path) -> str:
-    # monta observações preenchidas automaticamente sem lista vazia de avisos
     thr = resumo.get("thresholds", {})
     score_min = html.escape(str(thr.get("score_min", "-")))
     iou_th = html.escape(str(thr.get("iou_thresh", "-")))
@@ -223,7 +217,6 @@ def obs_html(resumo: dict[str, Any], json_path: Path) -> str:
     return f"<p class='muted' style='margin:10px 0 0;'>{base}</p>"
 
 def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
-    # monta html autocontido com svg, takeaways, síntese, conclusão e tabela
     split_raw = str(resumo.get("split") or "val")
     split = html.escape(split_raw)
     thr = resumo.get("thresholds", {})
@@ -237,7 +230,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
     casos = resumo.get("top_casos", [])
     painel_raw = resumo.get("painel_png")
 
-    # mantém referência relativa ao arquivo de saída
     painel_html = (
         f"<img src='{html.escape(Path(painel_raw).name)}' alt='Painel de erros ({split})' class='panel'/>"
         if painel_raw
@@ -248,7 +240,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
     mostrar_cat = len(categorias) > 1
     opcoes_cat = "".join(f"<option value='{html.escape(cat)}'>{html.escape(cat)}</option>" for cat in categorias)
 
-    # calcula colunas dinâmicas para manter ordenação alinhada quando há só 1 categoria
     headers: list[tuple[str, int | None]] = [("#", 0), ("Imagem", 1)]
     if mostrar_cat:
         headers.append(("Categoria", 2))
@@ -413,7 +404,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
   </div>
 
   <script>
-    // exibe tooltip nas barras svg
     const tip = document.getElementById("tip");
     document.querySelectorAll(".bar").forEach((el) => {{
       el.addEventListener("mousemove", (e) => {{
@@ -425,7 +415,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
       el.addEventListener("mouseleave", () => {{ tip.style.display = "none"; }});
     }});
 
-    // filtra linhas por busca e categoria quando disponível
     const busca = document.getElementById("busca");
     const filtroCat = document.getElementById("filtroCat");
     const tbody = document.querySelector("#tabelaCasos tbody");
@@ -441,7 +430,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
     busca.addEventListener("input", aplicarFiltro);
     if (filtroCat) filtroCat.addEventListener("change", aplicarFiltro);
 
-    // ordena tabela ao clicar no cabeçalho
     let asc = true;
     document.querySelectorAll("#tabelaCasos th[data-col]").forEach((th) => {{
       th.addEventListener("click", () => {{
@@ -463,7 +451,6 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
 """
 
 def main() -> None:
-    # resolve caminhos e grava o relatório html
     parser = argparse.ArgumentParser(description="Consolida o JSON qualitativo em relatório HTML com gráficos")
     parser.add_argument("--dir-baseline", type=Path, default=DIR_BASELINE)
     parser.add_argument("--split", choices=("val", "train", "test"), default="val")
@@ -473,7 +460,6 @@ def main() -> None:
 
     json_path = args.input_json or (args.dir_baseline / "qualitativo" / f"resumo_qualitativo_{args.split}.json")
     if not json_path.is_file():
-        # busca o json mais recente do split quando há sufixo de hash
         candidatos = sorted(
             (args.dir_baseline / "qualitativo").glob(f"resumo_qualitativo_{args.split}_*.json"),
             key=lambda p: p.stat().st_mtime,

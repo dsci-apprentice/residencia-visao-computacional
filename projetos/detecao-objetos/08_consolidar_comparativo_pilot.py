@@ -7,12 +7,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+BASE_DIR = Path(__file__).resolve().parent
+
 def ler_json(path: Path) -> dict[str, Any]:
-    # lê json obrigatório em utf-8
     return json.loads(path.read_text(encoding="utf-8"))
 
 def ler_json_opcional(path: Path) -> dict[str, Any] | None:
-    # lê json opcional sem interromper o fluxo se ausente ou inválido
     if not path.is_file():
         return None
     try:
@@ -21,13 +21,11 @@ def ler_json_opcional(path: Path) -> dict[str, Any] | None:
         return None
 
 def _hash_arquivo(path: Path) -> str | None:
-    # gera hash curto para rastrear a versão do artefato consolidado
     if not path.is_file():
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 def ultima_linha_csv(path: Path) -> dict[str, str]:
-    # retorna a última linha não vazia de um csv
     if not path.is_file():
         return {}
     with path.open("r", encoding="utf-8", newline="") as f:
@@ -35,7 +33,6 @@ def ultima_linha_csv(path: Path) -> dict[str, str]:
     return linhas[-1] if linhas else {}
 
 def _to_float(raw: Any) -> float | None:
-    # converte string ou número para float com segurança
     if raw in (None, ""):
         return None
     try:
@@ -44,7 +41,6 @@ def _to_float(raw: Any) -> float | None:
         return None
 
 def extrair_resumo_rfdetr_csv(csv_path: Path) -> dict[str, Any]:
-    # lê metrics.csv uma única vez e extrai os últimos valores úteis
     resumo: dict[str, Any] = {
         "linhas": 0,
         "epoch": None,
@@ -83,7 +79,6 @@ def extrair_resumo_rfdetr_csv(csv_path: Path) -> dict[str, Any]:
     return resumo
 
 def extrair_float(d: dict[str, Any], chaves: tuple[str, ...]) -> float | None:
-    # extrai o primeiro valor conversível para float entre as chaves informadas
     for k in chaves:
         val = _to_float(d.get(k))
         if val is not None:
@@ -91,13 +86,11 @@ def extrair_float(d: dict[str, Any], chaves: tuple[str, ...]) -> float | None:
     return None
 
 def fmt_num(val: float | None, dec: int = 4) -> str:
-    # formata número decimal ou traço quando ausente
     if val is None:
         return "-"
     return f"{val:.{dec}f}"
 
 def fmt_delta(atual: float | None, base: float | None, dec: int = 4) -> str:
-    # formata diferença com sinal explícito
     if atual is None or base is None:
         return "-"
     diff = atual - base
@@ -110,7 +103,6 @@ def svg_comparativo_3ep(
     rf_ema50: float | None,
     rf_ema5095: float | None,
 ) -> str:
-    # plota mAP@50 e mAP@50-95 dos dois modelos em svg
     series = [
         ("mAP@50", yolo_map50 or 0.0, rf_ema50 or 0.0),
         ("mAP@50-95", yolo_map5095 or 0.0, rf_ema5095 or 0.0),
@@ -148,7 +140,6 @@ def svg_comparativo_3ep(
     return "\n".join(partes)
 
 def svg_tempo_3ep(yolo_t: float | None, rf_t: float | None) -> str:
-    # plota tempo total de treino em segundos em svg
     itens = [("YOLO26", yolo_t or 0.0, "#3498db"), ("RF-DETR", rf_t or 0.0, "#f39c12")]
     vmax = max(1.0, max(v for _, v, _ in itens))
     w, h, pad_l, pad_b, pad_t = 560, 230, 58, 36, 26
@@ -187,7 +178,6 @@ def conclusao_comparativo_html(
     b_y_f1: float | None,
     b_r_f1: float | None,
 ) -> str:
-    # gera leitura executiva de trade-off e limites metodológicos em tom adequado para apresentação
     ganhador_map = "RF-DETR" if (r_ema50 or 0.0) >= (y_map50 or 0.0) else "YOLO26"
     fator_tempo = f"{(r_tempo / y_tempo):.2f}×" if (y_tempo and r_tempo and y_tempo > 0) else "-"
     delta_y = fmt_delta(y_map50, b_y_f1, 4)
@@ -229,7 +219,6 @@ def conclusao_comparativo_html(
     )
 
 def gerar_html(dados: dict[str, Any]) -> str:
-    # monta relatório html autossuficiente com gráficos, tabelas e conclusão
     paridade_ok = bool(dados.get("paridade_amostral_yolo", False))
     motivo_paridade = str(dados.get("motivo_paridade") or "não informado")
     aviso_auditoria = html.escape(str(dados.get("aviso_auditoria", "")))
@@ -378,7 +367,6 @@ def gerar_html(dados: dict[str, Any]) -> str:
   </div>
 
   <script>
-    // tooltip simples nas barras svg
     const tip = document.getElementById("tip");
     document.querySelectorAll(".bar").forEach((el) => {{
       el.addEventListener("mousemove", (e) => {{
@@ -395,10 +383,9 @@ def gerar_html(dados: dict[str, Any]) -> str:
 """
 
 def main() -> None:
-    # consolida métricas, manifestos e gera json + html comparativos
     parser = argparse.ArgumentParser(description="Consolida baseline zero-shot e piloto pareado 3ep em JSON e HTML")
-    parser.add_argument("--dir-runs", type=Path, default=Path("runs"))
-    parser.add_argument("--dir-saida", type=Path, default=Path("runs/comparativo_pilot_3ep"))
+    parser.add_argument("--dir-runs", type=Path, default=BASE_DIR / "runs")
+    parser.add_argument("--dir-saida", type=Path, default=BASE_DIR / "runs/comparativo_pilot_3ep")
     args = parser.parse_args()
 
     baseline_path = args.dir_runs / "baseline/metricas_zero_shot_val.json"

@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 import shutil
 import sys
@@ -6,14 +6,15 @@ from pathlib import Path
 import kagglehub
 from PIL import Image
 
+BASE_DIR = Path(__file__).resolve().parent
+
 DATASET_HANDLE = "imneonizer/wider-person"
-DIR_SAIDA_PADRAO = Path("outputs/wider_person_filtered")
+DIR_SAIDA_PADRAO = BASE_DIR / "outputs/wider_person_filtered"
 
 # exclui regiões ignoradas e multidões sem instâncias individuais
 ROTULOS_PERSON = {1, 2, 3}
 
 def configurar_utf8_console() -> None:
-    # garante saída UTF-8 mesmo quando executado fora do .ps1
     for stream in (sys.stdout, sys.stderr):
         reconfig = getattr(stream, "reconfigure", None)
         if callable(reconfig):
@@ -23,7 +24,6 @@ def configurar_utf8_console() -> None:
                 pass
 
 def ler_ids_split(caminho_split: Path) -> list[str]:
-    # lê os identificadores ignorando linhas em branco
     return [
         linha.strip()
         for linha in caminho_split.read_text(encoding="utf-8", errors="ignore").splitlines()
@@ -45,7 +45,6 @@ def ler_caixas_split(
     descartadas_ignore = 0
     descartadas_crowd = 0
 
-    # ignora a primeira linha com a contagem de caixas
     for linha in linhas[1:]:
         partes = linha.split()
         if len(partes) < 5:
@@ -66,7 +65,6 @@ def ler_caixas_split(
         if classe_id not in ROTULOS_PERSON:
             continue
 
-        # limita as coordenadas às dimensões da imagem
         xmin = max(0.0, min(xmin, float(largura)))
         ymin = max(0.0, min(ymin, float(altura)))
         xmax = max(0.0, min(xmax, float(largura)))
@@ -84,7 +82,6 @@ def ler_caixas_split(
 def montar_rotulos_yolo(
     caixas_xywh: list[tuple[float, float, float, float]], largura: int, altura: int
 ) -> list[str]:
-    # converte caixas em pixels para coordenadas normalizadas do yolo
     linhas_yolo = []
     for xmin, ymin, larg_box, alt_box in caixas_xywh:
         xc = (xmin + larg_box / 2.0) / largura
@@ -93,7 +90,6 @@ def montar_rotulos_yolo(
         h = alt_box / altura
         linhas_yolo.append(f"0 {xc:.6f} {yc:.6f} {w:.6f} {h:.6f}")
     return linhas_yolo
-
 
 def construir_dataset(dir_dataset: Path, dir_saida: Path) -> None:
     resumo = {
@@ -107,7 +103,6 @@ def construir_dataset(dir_dataset: Path, dir_saida: Path) -> None:
 
     id_anotacao = 1
 
-    # processa apenas divisões com ground truth público
     for split_idx, split in enumerate(("train", "val"), start=1):
         ids = ler_ids_split(dir_dataset / f"{split}.txt")
         dir_imgs = dir_saida / "images" / split
@@ -138,21 +133,17 @@ def construir_dataset(dir_dataset: Path, dir_saida: Path) -> None:
             with Image.open(src_img) as img:
                 largura, altura = img.size
 
-            caixas_xywh, n_ignore, n_crowd = ler_caixas_split(
-                src_lbl, largura, altura
-            )
+            caixas_xywh, n_ignore, n_crowd = ler_caixas_split(src_lbl, largura, altura)
             if not caixas_xywh:
                 imgs_sem_caixa += 1
 
-            # copia a imagem para uso compartilhado pelos modelos
             nome_img = f"{img_id}.jpg"
             shutil.copy2(src_img, dir_imgs / nome_img)
 
-            # gera os rótulos normalizados no layout esperado pelo ultralytics
             linhas_yolo = montar_rotulos_yolo(caixas_xywh, largura, altura)
             (dir_labels / f"{img_id}.txt").write_text("\n".join(linhas_yolo), encoding="utf-8")
 
-            # registra imagens e caixas no formato coco para o rf-detr
+            # prefixo por split evita colisão de image_id no COCO consolidado
             id_imagem_coco = split_idx * 1_000_000 + img_seq
             coco_data["images"].append(
                 {
@@ -189,7 +180,6 @@ def construir_dataset(dir_dataset: Path, dir_saida: Path) -> None:
             if total_imgs % 1000 == 0:
                 print(f"[{split}] processadas {total_imgs}/{len(ids)} imagens...")
 
-        # salva as anotações coco do split
         coco_path = dir_coco / "_annotations.coco.json"
         coco_path.write_text(json.dumps(coco_data), encoding="utf-8")
 
@@ -206,7 +196,6 @@ def construir_dataset(dir_dataset: Path, dir_saida: Path) -> None:
             f"ignore(4)={total_ignore} | crowd(5)={total_crowd} | sem_caixa={imgs_sem_caixa}"
         )
 
-    # configura a classe única e os caminhos do dataset para o yolo
     yaml_dir = dir_saida / "yolo"
     yaml_dir.mkdir(parents=True, exist_ok=True)
     yaml_path = yaml_dir / "data.yaml"
@@ -247,6 +236,5 @@ if __name__ == "__main__":
         print(f"--> dataset já preparado em: {args.dir_saida.resolve()} (pulando)")
         sys.exit(0)
 
-    # recupera o dataset do cache e prepara a base canônica
     dir_cache = Path(kagglehub.dataset_download(DATASET_HANDLE))
     construir_dataset(dir_cache, args.dir_saida)

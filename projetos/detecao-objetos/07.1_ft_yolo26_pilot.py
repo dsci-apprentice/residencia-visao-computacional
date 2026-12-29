@@ -1,29 +1,29 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
 import shutil
 import time
 from pathlib import Path
 from typing import Any
 
-DIR_DATASET = Path("outputs/wider_person_filtered")
-DIR_PESOS = Path("weights")
-DIR_SAIDA = Path("runs/ft_pilot/yolo26")
+BASE_DIR = Path(__file__).resolve().parent
+
+DIR_DATASET = BASE_DIR / "outputs/wider_person_filtered"
+DIR_PESOS = BASE_DIR / "weights"
+DIR_SAIDA = BASE_DIR / "runs/ft_pilot/yolo26"
 
 def resolver_peso_base(dir_pesos: Path, peso: str) -> Path:
-    # resolve caminho do checkpoint base em weights ou caminho explícito
     p = Path(peso)
     if p.is_absolute() or p.parent != Path("."):
         return p
     return dir_pesos / p.name
 
 def _hash_arquivo(path: Path) -> str:
-    # gera hash curto para rastrear a lista de amostras no manifesto
     return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 def _carregar_stems_lista(txt_path: Path) -> list[str]:
-    # extrai stems ordenados para auditoria de paridade amostral
     if not txt_path.is_file():
         return []
     linhas = [ln.strip() for ln in txt_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
@@ -36,8 +36,6 @@ def preparar_data_yaml_piloto(
     max_val: int | None,
     seed: int,
 ) -> tuple[Path, dict[str, Any]]:
-    # cria sub-listas de treino/val para o piloto sem duplicar imagens
-    import random
     rng = random.Random(seed)
     base_yaml = dir_dataset / "yolo" / "data.yaml"
     if not base_yaml.is_file():
@@ -84,7 +82,7 @@ def preparar_data_yaml_piloto(
     return yaml_piloto, split_manifest
 
 def _reconciliar_saida_yolo(dir_saida: Path, run_dir: Path) -> tuple[Path | None, Path | None, Path | None]:
-    # garante best.pt, last.pt, results.csv e args.yaml na raiz de dir_saida
+    # copia pesos e CSV para caminho estável fora da subpasta variável do Ultralytics
     weights_dst = dir_saida / "weights"
     weights_dst.mkdir(parents=True, exist_ok=True)
 
@@ -112,7 +110,6 @@ def _reconciliar_saida_yolo(dir_saida: Path, run_dir: Path) -> tuple[Path | None
     return best_dst, last_dst, csv_dst
 
 def main() -> None:
-    # executa fine-tuning piloto do yolo26 e salva manifesto
     parser = argparse.ArgumentParser(description="Fine-tuning piloto YOLO26 no WIDER Person")
     parser.add_argument("--dir-dataset", type=Path, default=DIR_DATASET)
     parser.add_argument("--dir-pesos", type=Path, default=DIR_PESOS)

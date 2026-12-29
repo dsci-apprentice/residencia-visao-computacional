@@ -6,15 +6,16 @@ from pathlib import Path
 from typing import Any
 from PIL import Image
 
-DIR_DATASET_PADRAO = Path("outputs/wider_person_filtered")
-DIR_PESOS_PADRAO = Path("weights")
-DIR_SAIDA_PADRAO = Path("runs/baseline")
+BASE_DIR = Path(__file__).resolve().parent
 
-# IDs de pessoa considerados nas saídas dos modelos
+DIR_DATASET_PADRAO = BASE_DIR / "outputs/wider_person_filtered"
+DIR_PESOS_PADRAO = BASE_DIR / "weights"
+DIR_SAIDA_PADRAO = BASE_DIR / "runs/baseline"
+
+# aceita 0 e 1 por variação de mapeamento entre pré-treinos
 COCO_PERSON_IDS = {0, 1}
 
 def configurar_utf8_console() -> None:
-    # configura a saída do console em UTF-8
     for stream in (sys.stdout, sys.stderr):
         reconfig = getattr(stream, "reconfigure", None)
         if callable(reconfig):
@@ -24,7 +25,6 @@ def configurar_utf8_console() -> None:
                 pass
 
 def listar_imagens_split(dir_dataset: Path, split: str, limite: int | None = None) -> list[Path]:
-    # localiza imagens do split nas estruturas suportadas
     candidatos = [
         dir_dataset / "images" / split,
         dir_dataset / split / "images",
@@ -42,7 +42,6 @@ def listar_imagens_split(dir_dataset: Path, split: str, limite: int | None = Non
     return arquivos
 
 def resolver_peso_yolo(dir_pesos: Path, peso_arg: str) -> Path:
-    # direciona pesos sem caminho explícito para a pasta padrão
     caminho = Path(peso_arg)
     if caminho.is_absolute() or caminho.parent != Path("."):
         return caminho
@@ -57,7 +56,6 @@ def inferir_yolo26(
     imgsz: int,
     device: str | None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    # executa inferência zero-shot com yolo26
     try:
         from ultralytics import YOLO
     except ImportError as exc:
@@ -99,7 +97,6 @@ def inferir_yolo26(
             for box, score, cls_id in zip(xyxy, confs, clss):
                 cls_int = int(cls_id)
                 rotulo = str(nomes.get(cls_int, cls_int)).lower()
-                # mantém apenas detecções da classe person
                 if cls_int not in COCO_PERSON_IDS and "person" not in rotulo:
                     continue
                 x1, y1, x2, y2 = [float(v) for v in box]
@@ -137,7 +134,6 @@ def inferir_yolo26(
     return predicoes, resumo
 
 def _extrair_deteccoes_rfdetr(raw_pred: Any, conf: float) -> list[dict[str, Any]]:
-    # normaliza as saídas das diferentes versões do rfdetr
     dets: list[dict[str, Any]] = []
     if raw_pred is None:
         return dets
@@ -157,9 +153,7 @@ def _extrair_deteccoes_rfdetr(raw_pred: Any, conf: float) -> list[dict[str, Any]
         for box, score, cls_id in zip(xyxy_list, conf_list, cls_list):
             score_f = float(score)
             cls_int = int(cls_id)
-            if score_f < conf:
-                continue
-            if cls_int not in COCO_PERSON_IDS:
+            if score_f < conf or cls_int not in COCO_PERSON_IDS:
                 continue
             x1, y1, x2, y2 = [float(v) for v in box]
             dets.append(
@@ -180,7 +174,6 @@ def inferir_rfdetr(
     dir_pesos: Path,
     conf: float,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    # executa inferência zero-shot com rfdetr
     try:
         import rfdetr  # type: ignore
     except ImportError as exc:

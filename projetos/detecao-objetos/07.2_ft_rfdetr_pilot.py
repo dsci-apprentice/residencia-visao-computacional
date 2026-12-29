@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 import argparse
 import hashlib
 import inspect
@@ -10,13 +10,15 @@ import time
 from pathlib import Path
 from typing import Any
 
-DIR_DATASET = Path("outputs/wider_person_filtered")
-DIR_SAIDA = Path("runs/ft_pilot/rfdetr")
+BASE_DIR = Path(__file__).resolve().parent
+
+DIR_DATASET = BASE_DIR / "outputs/wider_person_filtered"
+DIR_SAIDA = BASE_DIR / "runs/ft_pilot/rfdetr"
 
 def _garantir_link_ou_copia_arquivo(origem: Path, destino: Path) -> None:
-    # usa hardlink/cópia por arquivo para manter imagens na raiz do split sem copiar pasta inteira
     if destino.exists() or destino.is_symlink():
         return
+    # hardlink evita duplicar imagens no disco; cai para cópia entre volumes
     try:
         os.link(origem, destino)
         return
@@ -25,7 +27,6 @@ def _garantir_link_ou_copia_arquivo(origem: Path, destino: Path) -> None:
     shutil.copy2(origem, destino)
 
 def _montar_split_rfdetr(imgs_src: Path, split_dir: Path, json_src: Path) -> None:
-    # rfdetr espera _annotations.coco.json e as imagens lado a lado no mesmo diretório
     split_dir.mkdir(parents=True, exist_ok=True)
     alvo_json = split_dir / "_annotations.coco.json"
     alvo_json.write_text(json_src.read_text(encoding="utf-8"), encoding="utf-8")
@@ -38,11 +39,9 @@ def _montar_split_rfdetr(imgs_src: Path, split_dir: Path, json_src: Path) -> Non
             _garantir_link_ou_copia_arquivo(origem, split_dir / nome)
 
 def _hash_coco(caminho: Path) -> str:
-    # gera hash curto para rastrear o recorte exato no manifesto
     return hashlib.sha256(caminho.read_bytes()).hexdigest()[:12]
 
 def _auditar_paridade_yolo(dir_saida: Path, coco_train: Path, coco_val: Path) -> tuple[bool, str]:
-    # compara stems do recorte rf-detr com o split_manifest do yolo26 na rodada irmã
     candidatos = [
         dir_saida.parent / "yolo26" / "pilot_lists" / "split_manifest.json",
         dir_saida / "pilot_lists" / "split_manifest.json",
@@ -65,7 +64,6 @@ def _auditar_paridade_yolo(dir_saida: Path, coco_train: Path, coco_val: Path) ->
     return False, f"divergencia_stems(train={len(y_train^r_train)},val={len(y_val^r_val)})"
 
 def preparar_coco_piloto(dir_dataset: Path, dir_saida: Path, split: str, limite: int | None, seed: int) -> Path:
-    # gera subset coco leve dentro de runs/ft_pilot sem tocar no dataset base
     src = dir_dataset / "coco" / split / "_annotations.coco.json"
     if not src.is_file():
         raise FileNotFoundError(f"COCO não encontrado: {src}")
@@ -96,13 +94,12 @@ def preparar_coco_piloto(dir_dataset: Path, dir_saida: Path, split: str, limite:
     return out_json
 
 def _campos_train_config(modelo: Any) -> set[str]:
-    # lê campos do trainconfig quando o rfdetr expõe pydantic
     cfg_cls = getattr(modelo, "_train_config_class", None)
     fields = getattr(cfg_cls, "model_fields", None) if cfg_cls is not None else None
     return set(fields.keys()) if isinstance(fields, dict) else set()
 
 def _chamar_train(modelo: Any, kwargs: dict[str, Any]) -> Any:
-    # filtra parâmetros aceitos por train/trainconfig sem perder dataset_dir
+    # filtra kwargs por assinatura/config para absorver mudanças entre versões do rfdetr
     sig = inspect.signature(modelo.train)
     aceita_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
     campos_cfg = _campos_train_config(modelo)
@@ -122,7 +119,6 @@ def _chamar_train(modelo: Any, kwargs: dict[str, Any]) -> Any:
     return modelo.train(**validos)
 
 def main() -> None:
-    # executa fine-tuning piloto do rfdetr e salva manifesto alinhado
     parser = argparse.ArgumentParser(description="Fine-tuning piloto RF-DETR no WIDER Person")
     parser.add_argument("--dir-dataset", type=Path, default=DIR_DATASET)
     parser.add_argument("--dir-saida", type=Path, default=DIR_SAIDA)
@@ -148,7 +144,6 @@ def main() -> None:
     coco_train = preparar_coco_piloto(dir_dataset, dir_saida, "train", args.max_train, args.seed)
     coco_val = preparar_coco_piloto(dir_dataset, dir_saida, "val", args.max_val, args.seed)
 
-    # monta raiz no formato roboflow/rfdetr (train e valid)
     dataset_dir_pilot = dir_saida / "dataset_pilot_view"
     splits_cfg = (
         ("train", "train", coco_train),

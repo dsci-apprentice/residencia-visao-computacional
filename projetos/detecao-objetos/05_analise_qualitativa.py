@@ -4,18 +4,30 @@ import hashlib
 import json
 import math
 import os
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-DIR_DATASET = Path("outputs/wider_person_filtered")
-DIR_BASELINE = Path("runs/baseline")
-DIR_EXTRA = Path("outputs/anotacao_extra")
+BASE_DIR = Path(__file__).resolve().parent
+
+DIR_DATASET = BASE_DIR / "outputs/wider_person_filtered"
+DIR_BASELINE = BASE_DIR / "runs/baseline"
+DIR_EXTRA = BASE_DIR / "outputs/anotacao_extra"
 EXTENSOES = frozenset({".jpg", ".jpeg", ".png", ".bmp", ".webp"})
 MODELOS = ("yolo26", "rfdetr")
 CORES = {"GT": (46, 204, 113), "YOLO26": (52, 152, 219), "RF-DETR": (243, 156, 18)}
+
+def configurar_utf8_console() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconfig = getattr(stream, "reconfigure", None)
+        if callable(reconfig):
+            try:
+                reconfig(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
 
 @dataclass
 class CacheDims:
@@ -151,6 +163,7 @@ def write_atomic(target: Path, fn) -> None:
     tp = Path(tmp)
     try:
         fn(tp)
+        # troca atômica evita JSON/PNG truncado se o processo cair
         os.replace(tp, target)
     except Exception:
         tp.unlink(missing_ok=True)
@@ -427,6 +440,7 @@ def out_paths(dir_q: Path, split: str, iou_th: float, score_min: float) -> tuple
                 return png, js
         except Exception:
             pass
+    # sufixo evita sobrescrever resumo gerado com outros limiares
     sig = hashlib.sha1(f"{split}:{iou_th:.4f}:{score_min:.4f}".encode()).hexdigest()[:6]
     return dir_q / f"painel_erros_{split}_{sig}.png", dir_q / f"resumo_qualitativo_{split}_{sig}.json"
 
@@ -550,6 +564,7 @@ def main(args: argparse.Namespace) -> None:
     print(f"OK | split={split} | modelos={models} | json={js_p.resolve()}")
 
 if __name__ == "__main__":
+    configurar_utf8_console()
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir-dataset", type=Path, default=DIR_DATASET)
     parser.add_argument("--dir-baseline", type=Path, default=DIR_BASELINE)

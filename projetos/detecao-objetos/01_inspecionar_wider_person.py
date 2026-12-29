@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 import random
 import re
@@ -8,8 +8,11 @@ from pathlib import Path
 import kagglehub
 from PIL import Image, ImageDraw, ImageFont
 
+# ancora no diretório do script para evitar gravação fora do projeto
+BASE_DIR = Path(__file__).resolve().parent
+
 DATASET_HANDLE = "imneonizer/wider-person"
-DIR_SAIDA_PADRAO = Path("outputs/wider_person_filtered/inspecao")
+DIR_SAIDA_PADRAO = BASE_DIR / "outputs/wider_person_filtered/inspecao"
 GERAR_EXEMPLOS_PADRAO = True
 
 CLASSES_WIDER = {
@@ -21,7 +24,6 @@ CLASSES_WIDER = {
 }
 
 def configurar_utf8_console() -> None:
-    # garante saída/entrada UTF-8 mesmo quando executado fora do .ps1
     for stream in (sys.stdout, sys.stderr):
         reconfig = getattr(stream, "reconfigure", None)
         if callable(reconfig):
@@ -31,7 +33,6 @@ def configurar_utf8_console() -> None:
                 pass
 
 def carregar_fonte(tamanho: int) -> ImageFont.ImageFont:
-    # tenta fontes comuns do sistema antes de cair na fonte padrão do Pillow
     candidatos = [
         Path("C:/Windows/Fonts/segoeui.ttf"),
         Path("C:/Windows/Fonts/arial.ttf"),
@@ -46,7 +47,6 @@ def carregar_fonte(tamanho: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 def diagnosticar_dataset(dir_dataset: Path) -> None:
-    # valida o diretório do dataset
     if not dir_dataset.exists():
         print(f"erro: o caminho '{dir_dataset}' não existe!")
         return
@@ -55,7 +55,6 @@ def diagnosticar_dataset(dir_dataset: Path) -> None:
     contador_ext = Counter()
     total_imagens = 0
 
-    # contabiliza extensões e total de imagens
     for arquivo in dir_dataset.rglob("*"):
         if not arquivo.is_file():
             continue
@@ -75,7 +74,6 @@ def diagnosticar_dataset(dir_dataset: Path) -> None:
     print(f"arquivos    : {ext_resumo}")
 
 def ler_classes(dir_dataset: Path) -> dict[str, str]:
-    # extrai as definições de classes do ReadMe.txt
     readme = dir_dataset / "ReadMe.txt"
     if not readme.exists():
         return {}
@@ -85,7 +83,6 @@ def ler_classes(dir_dataset: Path) -> dict[str, str]:
     return {codigo.strip(): desc.strip() for codigo, desc in matches}
 
 def mapear_splits_imagens(dir_dataset: Path) -> dict[str, str]:
-    # mapeia cada image_id para train/val/test para rastreabilidade no JSON/mosaico
     mapa: dict[str, str] = {}
     for nome in ("train", "val", "test"):
         arq = dir_dataset / f"{nome}.txt"
@@ -100,7 +97,6 @@ def mapear_splits_imagens(dir_dataset: Path) -> dict[str, str]:
 def indexar_anotacoes(
     dir_dataset: Path, max_arquivos_classe: int = 9000
 ) -> tuple[Counter, list[tuple[str, str, list[str]]], dict[str, list[dict]]]:
-    # contabiliza classes, guarda exemplos textuais e indexa caixas por imagem
     contador_classes = Counter()
     amostras_linhas = []
     caixas_por_imagem: dict[str, list[dict]] = {}
@@ -117,6 +113,7 @@ def indexar_anotacoes(
             for l in arq.read_text(encoding="utf-8", errors="ignore").splitlines()
             if l.strip()
         ]
+        # primeira linha traz a contagem de caixas do arquivo
         if len(linhas) <= 1:
             continue
         if len(amostras_linhas) < 2:
@@ -143,9 +140,7 @@ def indexar_anotacoes(
 
     return contador_classes, amostras_linhas, caixas_por_imagem
 
-
 def resolver_imagem(dir_dataset: Path, nome_img: str) -> Path | None:
-    # resolve o caminho da imagem independentemente da extensão ou subpasta
     candidatos = [
         dir_dataset / "Images" / nome_img,
         dir_dataset / "images" / nome_img,
@@ -172,7 +167,6 @@ def gerar_mosaico(
     tamanho_celula: tuple[int, int] = (460, 300),
     dpi: int = 180,
 ) -> dict:
-    # seleciona até n imagens distintas por classe bruta e monta grade horizontal (colunas = classes)
     rng = random.Random(seed)
     usadas: set[str] = set()
     mapa_splits = mapear_splits_imagens(dir_dataset)
@@ -241,7 +235,6 @@ def gerar_mosaico(
     fonte_legenda = carregar_fonte(13)
     fonte_rodape = carregar_fonte(12)
 
-    # banner superior com título e legenda única de cores
     draw.text(
         (pad, 14),
         "WIDER Person — Amostra por Classe Bruta (Curadoria)",
@@ -259,7 +252,6 @@ def gerar_mosaico(
         draw.rectangle([leg_x, 19, leg_x + box_w, 19 + box_w], fill=cor)
         draw.text((leg_x + box_w + 5, 18), texto_leg, fill=(215, 220, 228), font=fonte_legenda)
 
-    # cabeçalho fixo por coluna (evita repetir legenda em cada célula)
     y_col_hdr = banner_h
     for col_idx, cls_id in enumerate(classes_ordenadas):
         rotulo, destino, cor_classe = CLASSES_WIDER[cls_id]
@@ -307,7 +299,6 @@ def gerar_mosaico(
                 offset_y = y_top + (cell_h - novo_h) // 2
                 canvas.paste(redim, (offset_x, offset_y))
 
-                # desenha as caixas gt com destaque para a classe da coluna
                 for box in boxes:
                     b_cls = box.get("class_id")
                     _, _, cor_caixa = CLASSES_WIDER.get(b_cls, ("?", "?", (200, 200, 200)))
@@ -321,7 +312,6 @@ def gerar_mosaico(
                     largura = 3 if b_cls == cls_id else 1
                     draw.rectangle([rx1, ry1, rx2, ry2], outline=cor_caixa, width=largura)
 
-            # selo discreto de split + id na célula
             selo = f"{item['split']} · {Path(item['image_id']).stem}"
             bbox_selo = draw.textbbox((0, 0), selo, font=fonte_rodape)
             selo_w = (bbox_selo[2] - bbox_selo[0]) + 14
@@ -379,7 +369,6 @@ def auditar_splits(
 
     totais_split = {}
 
-    # verifica a disponibilidade de ground truth por divisão
     for nome in ("train", "val", "test"):
         arq = dir_dataset / f"{nome}.txt"
         if not arq.exists():
@@ -437,7 +426,6 @@ def auditar_splits(
         else:
             print(f"  não salvo        : {resumo_mosaico.get('motivo')}")
 
-    # apresenta a conclusão sobre a disponibilidade e os critérios de anotação
     com_gt = sum(v[1] for v in totais_split.values())
     sem_gt = sum(v[0] - v[1] for v in totais_split.values())
     print("\nCONCLUSÃO:")
@@ -481,7 +469,6 @@ if __name__ == "__main__":
     configurar_utf8_console()
     args = criar_parser().parse_args()
     gerar_exemplos = args.gerar_exemplos and not args.sem_exemplos
-    # baixa o dataset ou recupera do cache
     dir_cache = Path(kagglehub.dataset_download(DATASET_HANDLE))
     diagnosticar_dataset(dir_cache)
     auditar_splits(
