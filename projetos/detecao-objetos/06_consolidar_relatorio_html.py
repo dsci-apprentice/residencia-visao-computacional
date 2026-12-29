@@ -5,342 +5,46 @@ import json
 from pathlib import Path
 from typing import Any
 
+# ancora no diretório do script para evitar dependência do cwd
 BASE_DIR = Path(__file__).resolve().parent
-
 DIR_BASELINE = BASE_DIR / "runs/baseline"
 
 def ler_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
-def svg_barras_metricas(modelos: dict[str, Any]) -> str:
-    if not modelos:
-        return "<p class='muted'>Sem métricas oficiais 1:1 para exibir neste split.</p>"
-
-    nomes = list(modelos.keys())
-    metricas = ("precision", "recall", "f1")
-    cores = {"yolo26": "#3498db", "rfdetr": "#f39c12"}
-    w, h, pad_l, pad_b, pad_t = 520, 230, 48, 36, 26
-    plot_w, plot_h = w - pad_l - 20, h - pad_b - pad_t
-    group_w = plot_w / len(metricas)
-    bar_w = min(44, (group_w * 0.72) / max(1, len(nomes)))
-
-    partes = [
-        f"<svg viewBox='0 0 {w} {h}' class='chart' role='img' aria-label='Precision, Recall e F1'>",
-        f"<line x1='{pad_l}' y1='{pad_t}' x2='{pad_l}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-        f"<line x1='{pad_l}' y1='{pad_t + plot_h}' x2='{w - 16}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-    ]
-    for g in (0.0, 0.25, 0.5, 0.75, 1.0):
-        y = pad_t + plot_h * (1.0 - g)
-        partes.append(f"<line x1='{pad_l}' y1='{y:.1f}' x2='{w - 16}' y2='{y:.1f}' stroke='#2a2f3a' stroke-dasharray='3,3'/>")
-        partes.append(f"<text x='{pad_l - 8}' y='{y + 4:.1f}' text-anchor='end' class='axis'>{g:.2f}</text>")
-
-    for gi, m_key in enumerate(metricas):
-        gx = pad_l + gi * group_w + group_w * 0.14
-        for mi, mod in enumerate(nomes):
-            val = float(modelos[mod].get(m_key, 0.0))
-            bh = plot_h * max(0.0, min(1.0, val))
-            x = gx + mi * (bar_w + 6)
-            y = pad_t + plot_h - bh
-            cor = cores.get(mod, "#95a5a6")
-            tip = html.escape(f"{mod} | {m_key}: {val:.4f}")
-            partes.append(
-                f"<rect class='bar' data-tip='{tip}' x='{x:.1f}' y='{y:.1f}' "
-                f"width='{bar_w:.1f}' height='{bh:.1f}' rx='3' fill='{cor}'/>"
-            )
-            partes.append(f"<text x='{x + bar_w / 2:.1f}' y='{y - 5:.1f}' text-anchor='middle' class='val'>{val:.2f}</text>")
-        cx = pad_l + gi * group_w + group_w / 2
-        partes.append(f"<text x='{cx:.1f}' y='{h - 10}' text-anchor='middle' class='label'>{m_key.upper()}</text>")
-
-    partes.append("</svg>")
-    return "\n".join(partes)
-
-def svg_barras_tpfpfn(modelos: dict[str, Any]) -> str:
-    if not modelos:
-        return "<p class='muted'>Sem contagens TP/FP/FN disponíveis.</p>"
-
-    nomes = list(modelos.keys())
-    chaves = ("tp", "fp", "fn")
-    cores = {"yolo26": "#3498db", "rfdetr": "#f39c12"}
-    vmax = max(1, max((int(modelos[m].get(k, 0)) for m in nomes for k in chaves), default=1))
-    w, h, pad_l, pad_b, pad_t = 520, 230, 58, 36, 26
-    plot_w, plot_h = w - pad_l - 20, h - pad_b - pad_t
-    group_w = plot_w / len(chaves)
-    bar_w = min(44, (group_w * 0.72) / max(1, len(nomes)))
-
-    partes = [
-        f"<svg viewBox='0 0 {w} {h}' class='chart' role='img' aria-label='TP, FP e FN'>",
-        f"<line x1='{pad_l}' y1='{pad_t}' x2='{pad_l}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-        f"<line x1='{pad_l}' y1='{pad_t + plot_h}' x2='{w - 16}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-    ]
-    for gi, key in enumerate(chaves):
-        gx = pad_l + gi * group_w + group_w * 0.14
-        for mi, mod in enumerate(nomes):
-            val = int(modelos[mod].get(key, 0))
-            bh = plot_h * (val / vmax)
-            x = gx + mi * (bar_w + 6)
-            y = pad_t + plot_h - bh
-            cor = cores.get(mod, "#95a5a6")
-            tip = html.escape(f"{mod} | {key.upper()}: {val}")
-            partes.append(
-                f"<rect class='bar' data-tip='{tip}' x='{x:.1f}' y='{y:.1f}' "
-                f"width='{bar_w:.1f}' height='{bh:.1f}' rx='3' fill='{cor}'/>"
-            )
-            partes.append(f"<text x='{x + bar_w / 2:.1f}' y='{y - 5:.1f}' text-anchor='middle' class='val'>{val}</text>")
-        cx = pad_l + gi * group_w + group_w / 2
-        partes.append(f"<text x='{cx:.1f}' y='{h - 10}' text-anchor='middle' class='label'>{key.upper()}</text>")
-    partes.append("</svg>")
-    return "\n".join(partes)
-
-def svg_contagem_casos(casos: list[dict[str, Any]]) -> str:
-    if not casos:
-        return "<p class='muted'>Nenhum caso em top_casos.</p>"
-    vmax = max(
-        1,
-        max(
-            (
-                max(
-                    int(c.get("y_cnt", 0)),
-                    int(c.get("r_cnt", 0)),
-                    int((c.get("yolo_tp") or 0) + (c.get("yolo_fn") or 0)),
-                )
-                for c in casos
-            ),
-            default=1,
-        ),
-    )
-    w, h, pad_l, pad_b, pad_t = 920, 270, 52, 54, 26
-    plot_w, plot_h = w - pad_l - 20, h - pad_b - pad_t
-    group_w = plot_w / len(casos)
-    bar_w = min(22, (group_w * 0.72) / 3)
-
-    partes = [
-        f"<svg viewBox='0 0 {w} {h}' class='chart wide' role='img' aria-label='Contagem por caso'>",
-        f"<line x1='{pad_l}' y1='{pad_t}' x2='{pad_l}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-        f"<line x1='{pad_l}' y1='{pad_t + plot_h}' x2='{w - 16}' y2='{pad_t + plot_h}' stroke='#556278'/>",
-    ]
-    for i, c in enumerate(casos):
-        img_id = str(c.get("image_id", f"#{i+1}"))
-        gt_val = int((c.get("yolo_tp") or 0) + (c.get("yolo_fn") or 0))
-        serie = [
-            ("GT (yolo_tp+yolo_fn)", gt_val, "#2ecc71"),
-            ("YOLO26", int(c.get("y_cnt", 0)), "#3498db"),
-            ("RF-DETR", int(c.get("r_cnt", 0)), "#f39c12"),
-        ]
-        gx = pad_l + i * group_w + group_w * 0.14
-        for si, (rotulo, val, cor) in enumerate(serie):
-            bh = plot_h * (val / vmax)
-            x = gx + si * (bar_w + 3)
-            y = pad_t + plot_h - bh
-            tip = html.escape(f"{img_id} | {rotulo}: {val}")
-            partes.append(
-                f"<rect class='bar' data-tip='{tip}' x='{x:.1f}' y='{y:.1f}' "
-                f"width='{bar_w:.1f}' height='{bh:.1f}' rx='2' fill='{cor}'/>"
-            )
-            partes.append(f"<text x='{x + bar_w / 2:.1f}' y='{y - 4:.1f}' text-anchor='middle' class='val'>{val}</text>")
-        cx = pad_l + i * group_w + group_w / 2
-        label = html.escape(img_id.split("/")[-1])
-        partes.append(f"<text x='{cx:.1f}' y='{h - 28}' text-anchor='middle' class='label'>{label}</text>")
-    partes.append("</svg>")
-    return "\n".join(partes)
-
-def takeaway_html(texto: str) -> str:
-    return f"<p class='takeaway'><strong>Takeaway:</strong> {texto}</p>"
-
-def tabela_sintese_html(modelos: dict[str, Any], casos: list[dict[str, Any]]) -> str:
-    if not modelos:
-        return "<p class='muted'>Sem métricas oficiais 1:1 para síntese comparativa.</p>"
-    y = modelos.get("yolo26", {})
-    r = modelos.get("rfdetr", {})
-    y_sum = sum(int(c.get("y_cnt", 0)) for c in casos)
-    r_sum = sum(int(c.get("r_cnt", 0)) for c in casos)
-    linhas = [
-        ("Precision", f"{float(y.get('precision', 0)):.2f}", f"{float(r.get('precision', 0)):.2f}", "YOLO26 mais conservador"),
-        ("Recall", f"{float(y.get('recall', 0)):.2f}", f"{float(r.get('recall', 0)):.2f}", "RF-DETR com maior cobertura"),
-        ("F1", f"{float(y.get('f1', 0)):.2f}", f"{float(r.get('f1', 0)):.2f}", "RF-DETR à frente no 1:1"),
-        ("TP / FP / FN", f"{y.get('tp', 0)} / {y.get('fp', 0)} / {y.get('fn', 0)}", f"{r.get('tp', 0)} / {r.get('fp', 0)} / {r.get('fn', 0)}", "FN domina nos dois modelos"),
-        ("Soma nos top casos", str(y_sum), str(r_sum), "RF-DETR emite mais caixas"),
-    ]
-    trs = "".join(
-        f"<tr><td>{html.escape(k)}</td><td>{html.escape(yv)}</td><td>{html.escape(rv)}</td><td>{html.escape(obs)}</td></tr>"
-        for k, yv, rv, obs in linhas
-    )
-    return (
-        "<table><thead><tr><th>Dimensão</th><th>YOLO26</th><th>RF-DETR</th><th>Leitura</th></tr></thead>"
-        f"<tbody>{trs}</tbody></table>"
-    )
-
-def conclusao_html(modelos: dict[str, Any], casos: list[dict[str, Any]], gt_ok: bool, split: str) -> str:
-    if not gt_ok or not modelos:
-        return (
-            f"<p>No split <code>{html.escape(split)}</code> não há GT oficial elegível para conclusões de acurácia; "
-            "a inspeção fica restrita à consistência visual e à divergência entre modelos.</p>"
-        )
-    y = modelos.get("yolo26", {})
-    r = modelos.get("rfdetr", {})
-    if y and r:
-        maior_div = ""
-        if casos:
-            alvo = max(casos, key=lambda c: abs(int(c.get("r_cnt", 0)) - int(c.get("y_cnt", 0))))
-            maior_div = (
-                f" A maior divergência de contagem nos casos priorizados ocorreu em "
-                f"<code>{html.escape(str(alvo.get('image_id', '')))}</code> "
-                f"(YOLO26={alvo.get('y_cnt', 0)} vs. RF-DETR={alvo.get('r_cnt', 0)})."
-            )
-        return (
-            f"<p>Em avaliação <strong>zero-shot</strong> no split <code>{html.escape(split)}</code>, "
-            f"o <strong>RF-DETR</strong> supera o <strong>YOLO26</strong> em cobertura e F1 "
-            f"(Recall <strong>{float(r.get('recall', 0)):.2f}</strong> vs. <strong>{float(y.get('recall', 0)):.2f}</strong>; "
-            f"F1 <strong>{float(r.get('f1', 0)):.2f}</strong> vs. <strong>{float(y.get('f1', 0)):.2f}</strong>), "
-            f"mas aceita mais falsos positivos "
-            f"(FP <strong>{r.get('fp', 0)}</strong> vs. <strong>{y.get('fp', 0)}</strong>; "
-            f"Precision <strong>{float(r.get('precision', 0)):.2f}</strong> vs. <strong>{float(y.get('precision', 0)):.2f}</strong>).</p>"
-            f"<p>O gargalo dominante para ambos continua sendo o <strong>FN</strong> "
-            f"(RF-DETR <strong>{r.get('fn', 0)}</strong> vs. YOLO26 <strong>{y.get('fn', 0)}</strong>) "
-            f"em cenas densas, o que indica necessidade de ajuste de limiar ou <em>fine-tuning</em> antes de uso em produção.{maior_div}</p>"
-        )
-    return "<p>Métricas parciais disponíveis; consulte a tabela síntese e o painel visual para a leitura final.</p>"
-
-def obs_html(resumo: dict[str, Any], json_path: Path) -> str:
-    thr = resumo.get("thresholds", {})
-    score_min = html.escape(str(thr.get("score_min", "-")))
-    iou_th = html.escape(str(thr.get("iou_thresh", "-")))
-    avisos = [str(a).strip() for a in resumo.get("avisos_tecnicos", []) if str(a).strip()]
-    base = (
-        f"<strong>Obs:</strong> Métricas 1:1 calculadas com <code>score_min={score_min}</code> e "
-        f"<code>iou_thresh={iou_th}</code> (complementares ao AP/mAP COCO oficial); "
-        f"no gráfico 2, <code>GT</code> corresponde a <code>yolo_tp + yolo_fn</code>; "
-        f"fonte: <code>{html.escape(json_path.name)}</code>."
-    )
-    if avisos:
-        extras = " • ".join(html.escape(a) for a in avisos)
-        return f"<p class='muted' style='margin:10px 0 0;'>{base} Detalhes técnicos: {extras}</p>"
-    return f"<p class='muted' style='margin:10px 0 0;'>{base}</p>"
-
-def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
+def gerar_html_dinamico(resumo: dict[str, Any], json_path: Path) -> str:
     split_raw = str(resumo.get("split") or "val")
     split = html.escape(split_raw)
-    thr = resumo.get("thresholds", {})
-    score_min = html.escape(str(thr.get("score_min", "-")))
-    iou_th = html.escape(str(thr.get("iou_thresh", "-")))
-    cob = resumo.get("cobertura", {})
-    inc = resumo.get("inconsistencias", {})
-    oficiais = resumo.get("resultados_oficiais", {})
-    gt_ok = bool(oficiais.get("benchmark_oficial", False))
-    modelos = oficiais.get("modelos", {})
-    casos = resumo.get("top_casos", [])
+    json_name = html.escape(json_path.name)
     painel_raw = resumo.get("painel_png")
-
-    painel_html = (
-        f"<img src='{html.escape(Path(painel_raw).name)}' alt='Painel de erros ({split})' class='panel'/>"
-        if painel_raw
-        else "<p class='muted'>Nenhum painel PNG foi gerado para esta execução.</p>"
-    )
-
-    categorias = sorted({str(c.get("cat", "")) for c in casos if c.get("cat")})
-    mostrar_cat = len(categorias) > 1
-    opcoes_cat = "".join(f"<option value='{html.escape(cat)}'>{html.escape(cat)}</option>" for cat in categorias)
-
-    headers: list[tuple[str, int | None]] = [("#", 0), ("Imagem", 1)]
-    if mostrar_cat:
-        headers.append(("Categoria", 2))
-    headers.extend([
-        ("Y (cnt)", 3 if mostrar_cat else 2),
-        ("Y FP/FN", None),
-        ("R (cnt)", 5 if mostrar_cat else 4),
-        ("R FP/FN", None),
-        ("Prioridade", 7 if mostrar_cat else 6),
-    ])
-    thead_html = "".join(
-        f"<th data-col='{col}'>{rotulo}</th>" if col is not None else f"<th>{rotulo}</th>"
-        for rotulo, col in headers
-    )
-
-    linhas_tabela = []
-    for i, c in enumerate(casos, start=1):
-        cat_raw = str(c.get("cat", ""))
-        y_cnt = int(c.get("y_cnt", 0))
-        r_cnt = int(c.get("r_cnt", 0))
-        prio = float(c.get("prio", 0.0))
-        y_fpfn = f"{c['yolo_fp']}/{c['yolo_fn']}" if c.get("yolo_fp") is not None else "-"
-        r_fpfn = f"{c['rfdetr_fp']}/{c['rfdetr_fn']}" if c.get("rfdetr_fp") is not None else "-"
-        celula_cat = f"<td data-val='{html.escape(cat_raw)}'><code>{html.escape(cat_raw)}</code></td>" if mostrar_cat else ""
-        linhas_tabela.append(
-            f"<tr data-cat='{html.escape(cat_raw)}' data-search='{html.escape(str(c.get('image_id', '')).lower())}'>"
-            f"<td data-val='{i}'>{i}</td>"
-            f"<td data-val='{html.escape(str(c.get('image_id', '')))}'><code>{html.escape(str(c.get('image_id', '')))}</code></td>"
-            f"{celula_cat}"
-            f"<td data-val='{y_cnt}'>{y_cnt}</td>"
-            f"<td>{y_fpfn}</td>"
-            f"<td data-val='{r_cnt}'>{r_cnt}</td>"
-            f"<td>{r_fpfn}</td>"
-            f"<td data-val='{prio:.4f}'>{prio:.2f}</td></tr>"
-        )
-
-    filtro_cat_html = (
-        f"<select id='filtroCat'><option value=''>Todas as categorias</option>{opcoes_cat}</select>"
-        if mostrar_cat
-        else ""
-    )
-
-    y_mod = modelos.get("yolo26", {})
-    r_mod = modelos.get("rfdetr", {})
-    y_sum = sum(int(c.get("y_cnt", 0)) for c in casos)
-    r_sum = sum(int(c.get("r_cnt", 0)) for c in casos)
-
-    tk_graficos = (
-        f"RF-DETR ganha em recall ({float(r_mod.get('recall', 0)):.2f} vs {float(y_mod.get('recall', 0)):.2f}) "
-        f"e F1 ({float(r_mod.get('f1', 0)):.2f} vs {float(y_mod.get('f1', 0)):.2f}), mas eleva FP "
-        f"({r_mod.get('fp', 0)} vs {y_mod.get('fp', 0)}); FN segue como gargalo principal."
-        if y_mod and r_mod
-        else "Sem métricas 1:1 para síntese automática dos gráficos."
-    )
-    tk_sintese = (
-        "YOLO26 é o baseline conservador (maior precisão); RF-DETR é mais agressivo e exige revisão/pós-filtro de FP."
-        if y_mod and r_mod
-        else "Tabela síntese indisponível neste split."
-    )
-    tk_casos = (
-        f"Em cenas densas, ambos ficam bem abaixo do GT estimado; nos top casos, RF-DETR soma {r_sum} caixas vs {y_sum} do YOLO26."
-        if casos
-        else "Sem casos priorizados para leitura de contagem."
-    )
-    tk_painel = (
-        "Multidões em perspectiva explicam o FN alto; oclusão, poses atípicas e ruído explicam o salto de FP no RF-DETR."
-    )
-    tk_tabela = (
-        f"Ranking ordenado por prioridade (erro/divergência); {len(casos)} casos em triagem"
-        + (f" (categoria única: <code>{html.escape(categorias[0])}</code>, coluna ocultada)." if len(categorias) == 1 else ".")
-    )
+    painel_src = html.escape(Path(painel_raw).name) if painel_raw else ""
+    # escapa </ para não fechar a tag <script> prematuramente
+    payload_json = json.dumps(resumo, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
-<title>Relatório Qualitativo Zero-Shot ({split})</title>
+<title>Relatório Qualitativo Dinâmico ({split})</title>
 <style>
   :root {{ --bg:#0f1218; --card:#171c25; --line:#283040; --txt:#e8edf5; --muted:#9aa6b8; --gt:#2ecc71; --y:#3498db; --r:#f39c12; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; padding:24px; font-family:Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--txt); }}
-  h1,h2 {{ margin:0 0 12px; }} h1 {{ font-size:24px; display:flex; align-items:center; gap:10px; }} h2 {{ font-size:18px; margin-top:24px; color:#d4deee; }}
-  .sub {{ color:var(--muted); margin-bottom:20px; font-size:14px; }}
-  .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:18px; }}
+  h1,h2 {{ margin:0 0 12px; }} h1 {{ font-size:24px; }} h2 {{ font-size:18px; margin-top:24px; color:#d4deee; }}
+  .sub {{ color:var(--muted); margin-bottom:16px; font-size:14px; }}
+  .toolbar {{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px; }}
+  input,select,button {{ background:#131820; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; }}
+  button {{ cursor:pointer; }}
+  .grid {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:18px; }}
   .card {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }}
   .kpi {{ font-size:22px; font-weight:700; margin-top:4px; }}
   .charts {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:14px; }}
   .chart {{ width:100%; height:auto; background:#131820; border-radius:8px; }}
-  .chart.wide {{ max-width:100%; }}
-  .bar {{ cursor:pointer; transition:opacity .15s; }} .bar:hover {{ opacity:.82; }}
   .axis,.label {{ fill:#c4d0e0; font-size:12px; }} .val {{ fill:#f2f6fc; font-size:12px; font-weight:600; }}
-  .legend {{ display:flex; flex-wrap:wrap; gap:16px; font-size:13px; color:var(--muted); margin:8px 0 4px; }}
-  .dot {{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }}
-  .toolbar {{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }}
-  input,select {{ background:#131820; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:13px; }}
   table {{ width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; }}
   th,td {{ padding:10px 12px; border-bottom:1px solid var(--line); text-align:left; font-size:13px; }}
   th {{ background:#1f2633; color:#cdd7e6; cursor:pointer; user-select:none; }}
   .panel {{ width:100%; border-radius:10px; border:1px solid var(--line); margin-top:8px; }}
-  .note {{ background:#1b2230; border-left:4px solid var(--r); padding:12px 14px; border-radius:6px; color:#d7e0ec; font-size:13px; }}
-  .takeaway {{ margin:10px 0 0; padding:9px 12px; background:#131923; border-left:3px solid var(--y); border-radius:5px; color:#dce6f5; font-size:13px; }}
   .muted {{ color:var(--muted); font-size:13px; }}
   code {{ background:#222a38; color:#f2f6fc; padding:2px 6px; border-radius:4px; font-size:13px; }}
   #tip {{ position:fixed; pointer-events:none; display:none; background:#0b0e13; color:#f2f6fc; border:1px solid #41506b; padding:6px 10px; border-radius:6px; font-size:12px; z-index:99; }}
@@ -348,110 +52,212 @@ def gerar_html(resumo: dict[str, Any], json_path: Path) -> str:
 </head>
 <body>
   <div id="tip"></div>
-  <h1>Relatório Qualitativo Zero-Shot <code>{split}</code></h1>
-  <div class="sub">YOLO26 vs. RF-DETR no WIDER Person (sem fine-tuning) • score_min={score_min} • iou_thresh={iou_th} • Fonte: <code>{html.escape(json_path.name)}</code></div>
+  <h1>Relatório Qualitativo Dinâmico <code>{split}</code></h1>
+  <div class="sub" id="metaSub">Fonte padrão: <code>{json_name}</code></div>
 
-  <div class="grid">
-    <div class="card"><div class="muted">GT Oficial Elegível</div><div class="kpi">{'Sim' if gt_ok else 'Não'}</div></div>
-    <div class="card"><div class="muted">score_min / iou_thresh</div><div class="kpi">{score_min} / {iou_th}</div></div>
-    <div class="card"><div class="muted">Imagens no Split</div><div class="kpi">{cob.get('dataset',0)}</div></div>
-    <div class="card"><div class="muted">Corrompidas (cache)</div><div class="kpi">{len(inc.get('corrompidas',[]))}</div></div>
-  </div>
-
-  <div class="note">
-    <strong>Aviso metodológico:</strong> Os gráficos e métricas 1:1 (TP, FP, FN, Precision, Recall, F1) são complementares para auditoria visual no limiar IoU configurado e <strong>não substituem</strong> o AP/mAP oficial da etapa COCO. Consenso visual sem GT não comprova acurácia.
-  </div>
-
-  <h2>1. Gráficos Comparativos (1:1 no limiar IoU)</h2>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--gt)"></i>GT (apenas no gráfico por caso: yolo_tp + yolo_fn)</span>
-    <span><i class="dot" style="background:var(--y)"></i>YOLO26</span>
-    <span><i class="dot" style="background:var(--r)"></i>RF-DETR</span>
-  </div>
-  <div class="charts">
-    <div class="card"><strong>Precision / Recall / F1</strong>{svg_barras_metricas(modelos)}</div>
-    <div class="card"><strong>TP / FP / FN</strong>{svg_barras_tpfpfn(modelos)}</div>
-  </div>
-  {takeaway_html(tk_graficos)}
-
-  <h2>1b. Síntese Comparativa</h2>
-  <div class="card">{tabela_sintese_html(modelos, casos)}</div>
-  {takeaway_html(tk_sintese)}
-
-  <h2>2. Contagem por Caso Priorizado (GT vs. Modelos)</h2>
-  <div class="card">{svg_contagem_casos(casos)}</div>
-  {takeaway_html(tk_casos)}
-
-  <h2>3. Painel Visual de Erros</h2>
-  {painel_html}
-  {takeaway_html(tk_painel)}
-
-  <h2>4. Tabela de Casos Inspecionados</h2>
   <div class="toolbar">
-    <input id="busca" type="search" placeholder="Filtrar por imagem (ex.: 000319)..."/>
-    {filtro_cat_html}
+    <label class="muted">Carregar JSON: <input id="jsonFile" type="file" accept=".json,application/json"/></label>
+    <button id="btnReload" type="button">Recarregar JSON</button>
+    <button id="btnReset" type="button">Restaurar embutido</button>
+    <input id="busca" type="search" placeholder="Filtrar imagem..."/>
+    <select id="filtroCat"><option value="">Todas as categorias</option></select>
+    <label class="muted">FP/FN mín. (YOLO): <input id="minErro" type="number" min="0" step="1" value="0" style="width:84px"/></label>
   </div>
-  <table id="tabelaCasos">
-    <thead><tr>{thead_html}</tr></thead>
-    <tbody>{''.join(linhas_tabela)}</tbody>
-  </table>
-  {takeaway_html(tk_tabela)}
 
-  <h2>5. Conclusão</h2>
-  <div class="card">
-    {conclusao_html(modelos, casos, gt_ok, split_raw)}
-    {obs_html(resumo, json_path)}
+  <div class="grid" id="kpis"></div>
+
+  <div class="charts">
+    <div class="card"><strong>Precision / Recall / F1</strong><div id="chartMetrics"></div></div>
+    <div class="card"><strong>TP / FP / FN</strong><div id="chartCounts"></div></div>
   </div>
+
+  <h2>Contagem por Caso Priorizado</h2>
+  <div class="card"><div id="chartCases"></div></div>
+
+  <h2>Painel Visual de Erros</h2>
+  <div id="panelBox"></div>
+
+  <h2>Tabela de Casos</h2>
+  <table id="tabelaCasos">
+    <thead>
+      <tr>
+        <th data-col="0">#</th>
+        <th data-col="1">Imagem</th>
+        <th data-col="2">Categoria</th>
+        <th data-col="3">Y (cnt)</th>
+        <th>Y FP/FN</th>
+        <th data-col="5">R (cnt)</th>
+        <th>R FP/FN</th>
+        <th data-col="7">Prioridade</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
 
   <script>
-    const tip = document.getElementById("tip");
-    document.querySelectorAll(".bar").forEach((el) => {{
-      el.addEventListener("mousemove", (e) => {{
-        tip.textContent = el.dataset.tip || "";
-        tip.style.display = "block";
-        tip.style.left = (e.clientX + 12) + "px";
-        tip.style.top = (e.clientY + 12) + "px";
-      }});
-      el.addEventListener("mouseleave", () => {{ tip.style.display = "none"; }});
-    }});
+    const EMBEDDED = {payload_json};
+    const DEFAULT_JSON = {json.dumps(json_path.name)};
+    const PANEL_SRC = {json.dumps(painel_src)};
+    const STORAGE_KEY = "detecao_objetos_relatorio_" + {json.dumps(split_raw)};
+    let currentData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || EMBEDDED;
+    let sortCol = 7, sortAsc = false;
 
-    const busca = document.getElementById("busca");
-    const filtroCat = document.getElementById("filtroCat");
-    const tbody = document.querySelector("#tabelaCasos tbody");
-    function aplicarFiltro() {{
-      const q = (busca.value || "").trim().toLowerCase();
-      const cat = filtroCat ? filtroCat.value : "";
-      [...tbody.rows].forEach((tr) => {{
-        const okBusca = !q || (tr.dataset.search || "").includes(q);
-        const okCat = !cat || tr.dataset.cat === cat;
-        tr.style.display = (okBusca && okCat) ? "" : "none";
+    const tip = document.getElementById("tip");
+    function bindTips(root) {{
+      root.querySelectorAll("[data-tip]").forEach((el) => {{
+        el.addEventListener("mousemove", (e) => {{
+          tip.textContent = el.dataset.tip;
+          tip.style.display = "block";
+          tip.style.left = (e.clientX + 12) + "px";
+          tip.style.top = (e.clientY + 12) + "px";
+        }});
+        el.addEventListener("mouseleave", () => {{ tip.style.display = "none"; }});
       }});
     }}
-    busca.addEventListener("input", aplicarFiltro);
-    if (filtroCat) filtroCat.addEventListener("change", aplicarFiltro);
 
-    let asc = true;
-    document.querySelectorAll("#tabelaCasos th[data-col]").forEach((th) => {{
+    function svgGrouped(modelos, keys, isFloat, w=520, h=220) {{
+      const nomes = Object.keys(modelos || {{}});
+      if (!nomes.length) return "<p class='muted'>Sem métricas oficiais 1:1.</p>";
+      const cores = {{ yolo26: "#3498db", rfdetr: "#f39c12" }};
+      const padL = 54, padB = 34, padT = 24, pW = w - padL - 18, pH = h - padB - padT;
+      const maxV = isFloat ? 1.0 : Math.max(1, ...nomes.flatMap(m => keys.map(k => Number(modelos[m]?.[k] || 0))));
+      const gW = pW / keys.length, bW = Math.min(42, (gW * 0.72) / nomes.length);
+      let out = `<svg viewBox="0 0 ${{w}} ${{h}}" class="chart"><line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT+pH}}" stroke="#556278"/><line x1="${{padL}}" y1="${{padT+pH}}" x2="${{w-14}}" y2="${{padT+pH}}" stroke="#556278"/>`;
+      keys.forEach((k, gi) => {{
+        const gx = padL + gi * gW + gW * 0.14;
+        nomes.forEach((m, mi) => {{
+          const val = Number(modelos[m]?.[k] || 0);
+          const bh = pH * Math.max(0, Math.min(1, val / maxV));
+          const x = gx + mi * (bW + 6), y = padT + pH - bh;
+          const labelVal = isFloat ? val.toFixed(2) : String(Math.round(val));
+          out += `<rect data-tip="${{m}} | ${{k}}: ${{isFloat ? val.toFixed(4) : val}}" x="${{x.toFixed(1)}}" y="${{y.toFixed(1)}}" width="${{bW.toFixed(1)}}" height="${{bh.toFixed(1)}}" rx="3" fill="${{cores[m] || '#95a5a6'}}"/>`;
+          out += `<text x="${{(x+bW/2).toFixed(1)}}" y="${{(y-5).toFixed(1)}}" text-anchor="middle" class="val">${{labelVal}}</text>`;
+        }});
+        out += `<text x="${{(padL+gi*gW+gW/2).toFixed(1)}}" y="${{h-10}}" text-anchor="middle" class="label">${{k.toUpperCase()}}</text>`;
+      }});
+      return out + "</svg>";
+    }}
+
+    function svgCases(casos) {{
+      if (!casos.length) return "<p class='muted'>Nenhum caso corresponde aos filtros.</p>";
+      const w = 920, h = 250, padL = 48, padB = 48, padT = 24, pW = w - padL - 18, pH = h - padB - padT;
+      const maxV = Math.max(1, ...casos.flatMap(c => [Number(c.y_cnt||0), Number(c.r_cnt||0), Number((c.yolo_tp||0)+(c.yolo_fn||0))]));
+      const gW = pW / casos.length, bW = Math.min(22, (gW * 0.72) / 3);
+      let out = `<svg viewBox="0 0 ${{w}} ${{h}}" class="chart"><line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT+pH}}" stroke="#556278"/><line x1="${{padL}}" y1="${{padT+pH}}" x2="${{w-14}}" y2="${{padT+pH}}" stroke="#556278"/>`;
+      casos.forEach((c, i) => {{
+        const gt = Number((c.yolo_tp||0)+(c.yolo_fn||0));
+        const serie = [["GT", gt, "#2ecc71"], ["YOLO26", Number(c.y_cnt||0), "#3498db"], ["RF-DETR", Number(c.r_cnt||0), "#f39c12"]];
+        const gx = padL + i * gW + gW * 0.14;
+        serie.forEach(([lbl, val, cor], si) => {{
+          const bh = pH * (val / maxV), x = gx + si * (bW + 3), y = padT + pH - bh;
+          out += `<rect data-tip="${{c.image_id}} | ${{lbl}}: ${{val}}" x="${{x.toFixed(1)}}" y="${{y.toFixed(1)}}" width="${{bW.toFixed(1)}}" height="${{bh.toFixed(1)}}" rx="2" fill="${{cor}}"/>`;
+          out += `<text x="${{(x+bW/2).toFixed(1)}}" y="${{(y-4).toFixed(1)}}" text-anchor="middle" class="val">${{val}}</text>`;
+        }});
+        out += `<text x="${{(padL+i*gW+gW/2).toFixed(1)}}" y="${{h-24}}" text-anchor="middle" class="label">${{String(c.image_id).split("/").pop()}}</text>`;
+      }});
+      return out + "</svg>";
+    }}
+
+    function render() {{
+      const d = currentData || {{}};
+      const thr = d.thresholds || {{}};
+      const cob = d.cobertura || {{}};
+      const modelos = d.resultados_oficiais?.modelos || {{}};
+      const allCasos = Array.isArray(d.top_casos) ? d.top_casos : [];
+
+      const selCat = document.getElementById("filtroCat");
+      const prevCat = selCat.value;
+      const cats = [...new Set(allCasos.map(c => c.cat).filter(Boolean))].sort();
+      selCat.innerHTML = '<option value="">Todas as categorias</option>' + cats.map(c => `<option value="${{c}}">${{c}}</option>`).join("");
+      selCat.value = cats.includes(prevCat) ? prevCat : "";
+
+      const q = (document.getElementById("busca").value || "").trim().toLowerCase();
+      const minErro = Number(document.getElementById("minErro").value || 0);
+      const filtrados = allCasos.filter(c => {{
+        const errY = Number(c.yolo_fp || 0) + Number(c.yolo_fn || 0);
+        return (!q || String(c.image_id || "").toLowerCase().includes(q))
+            && (!selCat.value || c.cat === selCat.value)
+            && errY >= minErro;
+      }});
+
+      const getVal = (c, idx, i) => [i, String(c.image_id||""), String(c.cat||""), Number(c.y_cnt||0), 0, Number(c.r_cnt||0), 0, Number(c.prio||0)][idx];
+      const ordenados = filtrados.map((c, i) => ({{ c, i }})).sort((a, b) => {{
+        const av = getVal(a.c, sortCol, a.i), bv = getVal(b.c, sortCol, b.i);
+        const cmp = (typeof av === "number" && typeof bv === "number") ? av - bv : String(av).localeCompare(String(bv));
+        return sortAsc ? cmp : -cmp;
+      }});
+
+      document.getElementById("kpis").innerHTML = [
+        ["Split", d.split || "val"],
+        ["score_min / IoU", `${{thr.score_min ?? "-"}} / ${{thr.iou_thresh ?? "-"}}`],
+        ["Casos visíveis", `${{ordenados.length}} / ${{allCasos.length}}`],
+        ["Imagens split", cob.dataset ?? 0],
+      ].map(([k, v]) => `<div class="card"><div class="muted">${{k}}</div><div class="kpi">${{v}}</div></div>`).join("");
+
+      document.getElementById("chartMetrics").innerHTML = svgGrouped(modelos, ["precision", "recall", "f1"], true);
+      document.getElementById("chartCounts").innerHTML = svgGrouped(modelos, ["tp", "fp", "fn"], false);
+      document.getElementById("chartCases").innerHTML = svgCases(ordenados.map(x => x.c));
+      bindTips(document.body);
+
+      document.getElementById("panelBox").innerHTML = PANEL_SRC
+        ? `<img src="${{PANEL_SRC}}" alt="Painel de erros" class="panel"/>`
+        : "<p class='muted'>Sem painel PNG associado.</p>";
+
+      document.querySelector("#tabelaCasos tbody").innerHTML = ordenados.map(({{ c }}, pos) => {{
+        const yF = c.yolo_fp != null ? `${{c.yolo_fp}}/${{c.yolo_fn}}` : "-";
+        const rF = c.rfdetr_fp != null ? `${{c.rfdetr_fp}}/${{c.rfdetr_fn}}` : "-";
+        return `<tr><td>${{pos+1}}</td><td><code>${{c.image_id}}</code></td><td><code>${{c.cat||""}}</code></td><td>${{c.y_cnt||0}}</td><td>${{yF}}</td><td>${{c.r_cnt||0}}</td><td>${{rF}}</td><td>${{Number(c.prio||0).toFixed(2)}}</td></tr>`;
+      }}).join("");
+    }}
+
+    async function carregarJsonExterno() {{
+      try {{
+        const resp = await fetch(DEFAULT_JSON, {{ cache: "no-store" }});
+        if (!resp.ok) throw new Error(resp.status);
+        currentData = await resp.json();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+        document.getElementById("metaSub").innerHTML = `Fonte ativa: <code>${{DEFAULT_JSON}}</code> (fetch)`;
+        render();
+      }} catch (_) {{
+        // cai para o payload embutido/localStorage quando bloqueado por file://
+        document.getElementById("metaSub").innerHTML = `Modo offline/file:// — usando <code>${{DEFAULT_JSON}}</code> embutido ou selecionado.`;
+        render();
+      }}
+    }}
+
+    document.getElementById("jsonFile").addEventListener("change", async (e) => {{
+      const f = e.target.files?.[0];
+      if (!f) return;
+      currentData = JSON.parse(await f.text());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+      document.getElementById("metaSub").innerHTML = `Fonte ativa: <code>${{f.name}}</code> (upload)`;
+      render();
+    }});
+    document.getElementById("btnReload").addEventListener("click", carregarJsonExterno);
+    document.getElementById("btnReset").addEventListener("click", () => {{
+      localStorage.removeItem(STORAGE_KEY);
+      currentData = EMBEDDED;
+      document.getElementById("metaSub").innerHTML = `Fonte ativa: <code>${{DEFAULT_JSON}}</code> (embutido)`;
+      render();
+    }});
+    ["busca", "filtroCat", "minErro"].forEach(id => document.getElementById(id).addEventListener("input", render));
+    document.querySelectorAll("#tabelaCasos th[data-col]").forEach(th => {{
       th.addEventListener("click", () => {{
         const col = Number(th.dataset.col);
-        asc = !asc;
-        const rows = [...tbody.rows].sort((a, b) => {{
-          const av = a.cells[col]?.dataset.val ?? a.cells[col]?.textContent ?? "";
-          const bv = b.cells[col]?.dataset.val ?? b.cells[col]?.textContent ?? "";
-          const an = Number(av), bn = Number(bv);
-          if (!Number.isNaN(an) && !Number.isNaN(bn)) return asc ? an - bn : bn - an;
-          return asc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
-        }});
-        rows.forEach((r) => tbody.appendChild(r));
+        sortAsc = (sortCol === col) ? !sortAsc : false;
+        sortCol = col;
+        render();
       }});
     }});
+
+    carregarJsonExterno();
   </script>
 </body>
 </html>
 """
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Consolida o JSON qualitativo em relatório HTML com gráficos")
+    parser = argparse.ArgumentParser(description="Gera relatório HTML dinâmico a partir do JSON qualitativo")
     parser.add_argument("--dir-baseline", type=Path, default=DIR_BASELINE)
     parser.add_argument("--split", choices=("val", "train", "test"), default="val")
     parser.add_argument("--input-json", type=Path, default=None)
@@ -473,7 +279,7 @@ def main() -> None:
     resumo = ler_json(json_path)
     out_html = args.output_html or (json_path.parent / f"relatorio_analise_qualitativa_{resumo.get('split', args.split)}.html")
     out_html.parent.mkdir(parents=True, exist_ok=True)
-    out_html.write_text(gerar_html(resumo, json_path), encoding="utf-8")
+    out_html.write_text(gerar_html_dinamico(resumo, json_path), encoding="utf-8")
     print(f"OK | html={out_html.resolve()}")
 
 if __name__ == "__main__":
