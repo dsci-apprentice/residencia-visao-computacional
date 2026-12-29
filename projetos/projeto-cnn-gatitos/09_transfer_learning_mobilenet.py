@@ -13,6 +13,9 @@ import torch.optim as optim
 from torch.utils.data import DataLoader
 from torchvision import datasets, models, transforms
 
+# ancora a pasta do projeto para dados e saídas independentes do cwd
+BASE_DIR = Path(__file__).resolve().parent
+
 def definir_seed(seed: int = 42):
     # garante reprodutibilidade
     random.seed(seed)
@@ -23,6 +26,7 @@ def definir_seed(seed: int = 42):
         torch.cuda.manual_seed_all(seed)
         torch.backends.cudnn.deterministic = True
         torch.backends.cudnn.benchmark = False
+
 
 def plotar_curvas_aprendizado(historico, melhor_epoca, caminho_salvar):
     # gera as curvas de loss e acurácia do Transfer Learning
@@ -37,69 +41,19 @@ def plotar_curvas_aprendizado(historico, melhor_epoca, caminho_salvar):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 
     # apresenta a evolução da perda
-    ax1.plot(
-        epocas,
-        historico["train_loss"],
-        label="Treino Loss",
-        color="#1f77b4",
-        linewidth=2
-    )
-
-    ax1.plot(
-        epocas,
-        historico["val_loss"],
-        label="Validação Loss",
-        color="#ff7f0e",
-        linewidth=2
-    )
-
-    ax1.axvline(
-        x=melhor_epoca,
-        color="red",
-        linestyle="--",
-        alpha=0.7,
-        label=f"Melhor época ({melhor_epoca})"
-    )
-
-    ax1.set_title(
-        "MobileNetV2 (TL) - Evolução da Perda",
-        fontsize=12,
-        fontweight="bold"
-    )
+    ax1.plot(epocas, historico["train_loss"], label="Treino Loss", color="#1f77b4", linewidth=2)
+    ax1.plot(epocas, historico["val_loss"], label="Validação Loss", color="#ff7f0e", linewidth=2)
+    ax1.axvline(x=melhor_epoca, color="red", linestyle="--", alpha=0.7, label=f"Melhor época ({melhor_epoca})")
+    ax1.set_title("MobileNetV2 (TL) - Evolução da Perda", fontsize=12, fontweight="bold")
     ax1.set_xlabel("Épocas", fontsize=10)
     ax1.set_ylabel("Perda (Loss)", fontsize=10)
     ax1.legend(loc="upper right")
 
     # apresenta a evolução da acurácia
-    ax2.plot(
-        epocas,
-        historico["train_acc"],
-        label="Treino Acc (%)",
-        color="#1f77b4",
-        linewidth=2
-    )
-
-    ax2.plot(
-        epocas,
-        historico["val_acc"],
-        label="Validação Acc (%)",
-        color="#ff7f0e",
-        linewidth=2
-    )
-
-    ax2.axvline(
-        x=melhor_epoca,
-        color="red",
-        linestyle="--",
-        alpha=0.7,
-        label=f"Melhor época ({melhor_epoca})"
-    )
-
-    ax2.set_title(
-        "MobileNetV2 (TL) - Evolução da Acurácia (%)",
-        fontsize=12,
-        fontweight="bold"
-    )
+    ax2.plot(epocas, historico["train_acc"], label="Treino Acc (%)", color="#1f77b4", linewidth=2)
+    ax2.plot(epocas, historico["val_acc"], label="Validação Acc (%)", color="#ff7f0e", linewidth=2)
+    ax2.axvline(x=melhor_epoca, color="red", linestyle="--", alpha=0.7, label=f"Melhor época ({melhor_epoca})")
+    ax2.set_title("MobileNetV2 (TL) - Evolução da Acurácia (%)", fontsize=12, fontweight="bold")
     ax2.set_xlabel("Épocas", fontsize=10)
     ax2.set_ylabel("Acurácia (%)", fontsize=10)
     ax2.legend(loc="upper right")
@@ -115,21 +69,19 @@ def executar_transfer_learning():
     definir_seed(42)
 
     # seleciona o dispositivo disponível
-    device = torch.device(
-        "cuda" if torch.cuda.is_available() else "cpu"
-    )
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # define os hiperparâmetros
     batch_size = 32
     epochs = 10
     learning_rate = 1e-3
-    num_classes = 10
+    num_classes_esperadas = 10
 
     num_workers = 0 if sys.platform.startswith("win") else 2
 
     # detecta dinamicamente o sistema operacional e direciona a pasta de outputs
     sistema_atual = platform.system().lower()
-    pasta_outputs = Path(f"outputs/{sistema_atual}/02_transfer_learning/runs/run_001")
+    pasta_outputs = BASE_DIR / "outputs" / sistema_atual / "02_transfer_learning" / "runs" / "run_001"
     pasta_outputs.mkdir(parents=True, exist_ok=True)
 
     print("\n=== TRANSFER LEARNING MOBILENETV2 ===")
@@ -137,12 +89,11 @@ def executar_transfer_learning():
 
     print(f"dispositivo detectado: {device}")
     print(f"ambiente operacional: {sistema_atual.upper()}")
-
     print(
         f"parâmetros: épocas máx={epochs} | "
         f"batch_size={batch_size} | "
         f"lr={learning_rate} | "
-        f"num_classes={num_classes}\n"
+        f"num_classes={num_classes_esperadas}\n"
     )
 
     # define as transformações dos dados
@@ -151,38 +102,26 @@ def executar_transfer_learning():
             transforms.Resize((128, 128)),
             transforms.RandomHorizontalFlip(p=0.5),
             transforms.ToTensor(),
-            transforms.Normalize(
-                [0.485, 0.456, 0.406],
-                [0.229, 0.224, 0.225]
-            )
+            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
         ]),
         "val": transforms.Compose([
             transforms.Resize((128, 128)),
             transforms.ToTensor(),
-            transforms.Normalize(
-                [0.485, 0.456, 0.406],
-                [0.229, 0.224, 0.225]
-            )
+            transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
         ])
     }
 
-    data_dir = Path("dados_reorganizados")
+    data_dir = BASE_DIR / "dados_reorganizados"
 
     if not data_dir.exists():
         print(f"\nerro: diretório '{data_dir}' não encontrado.")
         return
 
-    data_subdirs = {
-        "train": "train",
-        "val": "valid"
-    }
+    data_subdirs = {"train": "train", "val": "valid"}
 
     # carrega os conjuntos de treino e validação
     image_datasets = {
-        fase: datasets.ImageFolder(
-            data_dir / data_subdirs[fase],
-            data_transforms[fase]
-        )
+        fase: datasets.ImageFolder(data_dir / data_subdirs[fase], data_transforms[fase])
         for fase in ["train", "val"]
     }
 
@@ -197,26 +136,22 @@ def executar_transfer_learning():
         for fase in ["train", "val"]
     }
 
-    dataset_sizes = {
-        fase: len(image_datasets[fase])
-        for fase in ["train", "val"]
-    }
+    dataset_sizes = {fase: len(image_datasets[fase]) for fase in ["train", "val"]}
 
-    # verifica a compatibilidade das classes
+    # verifica compatibilidade e contagem das classes
     classes = image_datasets["train"].classes
-
     if classes != image_datasets["val"].classes:
+        raise ValueError("treino e validação possuem classes diferentes.")
+    if len(classes) != num_classes_esperadas:
         raise ValueError(
-            "treino e validação possuem classes diferentes."
+            f"quantidade de classes incompatível: "
+            f"esperado={num_classes_esperadas} | encontrado={len(classes)}"
         )
 
     num_classes = len(classes)
 
     print(f"classes identificadas: {classes}")
-    print(
-        f"imagens: treino={dataset_sizes['train']} | "
-        f"validação={dataset_sizes['val']}"
-    )
+    print(f"imagens: treino={dataset_sizes['train']} | validação={dataset_sizes['val']}")
 
     # carrega a MobileNetV2 pré-treinada
     weights = models.MobileNet_V2_Weights.DEFAULT
@@ -228,42 +163,25 @@ def executar_transfer_learning():
 
     # adapta a classificação às classes do projeto
     in_features = model.classifier[1].in_features
-
-    model.classifier[1] = nn.Sequential(
-        nn.Dropout(p=0.2),
-        nn.Linear(in_features, num_classes)
-    )
-
+    model.classifier[1] = nn.Sequential(nn.Dropout(p=0.2), nn.Linear(in_features, num_classes))
     model = model.to(device)
 
     # configura a função de perda e o otimizador
     criterion = nn.CrossEntropyLoss()
-
-    optimizer = optim.Adam(
-        model.classifier.parameters(),
-        lr=learning_rate
-    )
+    optimizer = optim.Adam(model.classifier.parameters(), lr=learning_rate)
 
     # inicializa os controles do treinamento
     inicio_treino = time.time()
-
     best_model_weights = copy.deepcopy(model.state_dict())
     best_acc = 0.0
     melhor_epoca = 0
 
-    historico = {
-        "train_loss": [],
-        "val_loss": [],
-        "train_acc": [],
-        "val_acc": []
-    }
-
+    historico = {"train_loss": [], "val_loss": [], "train_acc": [], "val_acc": []}
     epoca_finalizada = 0
 
     # executa o treinamento por épocas
     for epoch in range(epochs):
         epoca_finalizada = epoch
-
         perda_epoca = {}
         acuracia_epoca = {}
 
@@ -273,7 +191,6 @@ def executar_transfer_learning():
         # executa as etapas de treino e validação
         for fase in ["train", "val"]:
             model.train() if fase == "train" else model.eval()
-
             running_loss = 0.0
             running_corrects = 0
 
@@ -294,94 +211,52 @@ def executar_transfer_learning():
                         optimizer.step()
 
                 running_loss += loss.item() * inputs.size(0)
-                running_corrects += torch.sum(
-                    preds == labels
-                ).item()
+                running_corrects += torch.sum(preds == labels).item()
 
             # calcula as métricas da etapa
             epoch_loss = running_loss / dataset_sizes[fase]
-            epoch_acc = (
-                running_corrects / dataset_sizes[fase]
-            ) * 100
+            epoch_acc = (running_corrects / dataset_sizes[fase]) * 100
 
             perda_epoca[fase] = epoch_loss
             acuracia_epoca[fase] = epoch_acc
-
             historico[f"{fase}_loss"].append(epoch_loss)
             historico[f"{fase}_acc"].append(epoch_acc)
 
-            print(
-                f"  - {fase.upper():<5} | "
-                f"loss: {epoch_loss:.4f} | "
-                f"acc: {epoch_acc:.2f}%"
-            )
+            print(f"  - {fase.upper():<5} | loss: {epoch_loss:.4f} | acc: {epoch_acc:.2f}%")
 
         # atualiza o melhor checkpoint
         if acuracia_epoca["val"] > best_acc:
             best_acc = acuracia_epoca["val"]
             melhor_epoca = epoch + 1
-
-            best_model_weights = copy.deepcopy(
-                model.state_dict()
-            )
-
-            print(
-                f"  --> melhor modelo salvo "
-                f"(val acc: {best_acc:.2f}%)"
-            )
-
+            best_model_weights = copy.deepcopy(model.state_dict())
+            print(f"  --> melhor modelo salvo (val acc: {best_acc:.2f}%)")
         else:
             print("  --> sem melhoria na validação")
 
     # calcula o tempo total e médio
     tempo_total = time.time() - inicio_treino
     total_epocas = epoca_finalizada + 1
-
-    tempo_medio = (
-        tempo_total / total_epocas
-        if total_epocas > 0
-        else 0
-    )
+    tempo_medio = tempo_total / total_epocas if total_epocas > 0 else 0
 
     print("\n=== MÉTRICAS DE TREINAMENTO ===")
     print("-" * 55)
-
-    print(
-        f"  - tempo total: "
-        f"{tempo_total / 60:.2f} minutos "
-        f"({tempo_total:.2f}s)"
-    )
-
+    print(f"  - tempo total: {tempo_total / 60:.2f} minutos ({tempo_total:.2f}s)")
     print(f"  - tempo médio por época: {tempo_medio:.2f}s")
     print(f"  - melhor acurácia: {best_acc:.2f}%")
     print(f"  - melhor época: {melhor_epoca}/{epochs}")
     print(f"  - total de épocas: {total_epocas}")
 
     # salva os artefatos do experimento
-    output_path = (
-        pasta_outputs / "mobilenet_transfer_learning.pth"
-    )
-
+    output_path = pasta_outputs / "mobilenet_transfer_learning.pth"
     torch.save(best_model_weights, output_path)
 
-    caminho_historico = (
-        pasta_outputs / "historico_transfer_learning.pt"
-    )
-
+    caminho_historico = pasta_outputs / "historico_transfer_learning.pt"
     torch.save(historico, caminho_historico)
 
     # gera os gráficos de aprendizado
-    caminho_grafico = (
-        pasta_outputs / "09_curvas_transfer_learning.png"
-    )
-
+    caminho_grafico = pasta_outputs / "09_curvas_transfer_learning.png"
     print("\ngerando visualizações...")
-
-    plotar_curvas_aprendizado(
-        historico,
-        melhor_epoca,
-        caminho_grafico
-    )
+    plotar_curvas_aprendizado(historico, melhor_epoca, caminho_grafico)
 
     # organiza o relatório do experimento
     relatorio_tl = {
@@ -397,26 +272,16 @@ def executar_transfer_learning():
     }
 
     # salva o relatório em json
-    caminho_json = (
-        pasta_outputs / "09_relatorio_transfer_learning.json"
-    )
-
+    caminho_json = pasta_outputs / "09_relatorio_transfer_learning.json"
     with open(caminho_json, "w", encoding="utf-8") as arquivo:
-        json.dump(
-            relatorio_tl,
-            arquivo,
-            indent=4,
-            ensure_ascii=False
-        )
+        json.dump(relatorio_tl, arquivo, indent=4, ensure_ascii=False)
 
     print("\n=== ARQUIVOS GERADOS ===")
     print("-" * 55)
-
     print(f"  --> pesos salvos em: {output_path}")
     print(f"  --> histórico salvo em: {caminho_historico}")
     print(f"  --> gráfico salvo em: {caminho_grafico}")
     print(f"  --> relatório salvo em: {caminho_json}")
-
     print("\n=== TRANSFER LEARNING CONCLUÍDO ===")
     print("-" * 55)
 

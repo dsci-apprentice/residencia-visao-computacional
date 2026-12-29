@@ -2,11 +2,19 @@ import importlib
 import json
 from pathlib import Path
 import platform
+import random
+import sys
 import time
 import matplotlib.pyplot as plt
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
+
+# ancora a pasta do projeto para imports e saídas independentes do cwd
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 # carrega dinamicamente os módulos locais com nomes numéricos
 carregamento_module = importlib.import_module("04_carregamento_dataset")
@@ -18,6 +26,16 @@ CNNClassificadorGatos = modelo_module.CNNClassificadorGatos
 # configura o dispositivo de processamento
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+def definir_seed(seed: int = 42):
+    # garante reprodutibilidade
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
 
 def treinar_uma_epoca(modelo, loader, criterio, otimizador):
     modelo.train()
@@ -48,7 +66,6 @@ def treinar_uma_epoca(modelo, loader, criterio, otimizador):
 
     return perda_media, acuracia
 
-
 def validar_uma_epoca(modelo, loader, criterio):
     modelo.eval()
 
@@ -73,7 +90,6 @@ def validar_uma_epoca(modelo, loader, criterio):
     acuracia = (acertos / total) * 100
 
     return perda_media, acuracia
-
 
 def plotar_curvas(historico, caminho_salvar):
     epocas = range(1, len(historico["train_loss"]) + 1)
@@ -104,11 +120,12 @@ def plotar_curvas(historico, caminho_salvar):
 
     print(f"  --> curvas de aprendizado salvas em: {caminho_salvar}")
 
-
 def treinar_modelo(epocas: int = 20, learning_rate: float = 0.001, batch_size: int = 32, paciencia: int = 3):
+    definir_seed(42)
+
     # detecta dinamicamente o sistema operacional e define caminhos organizados
     sistema_atual = platform.system().lower()
-    pasta_outputs = Path(f"outputs/{sistema_atual}/01_cnn_scratch/runs/run_001")
+    pasta_outputs = BASE_DIR / "outputs" / sistema_atual / "01_cnn_scratch" / "runs" / "run_001"
     pasta_outputs.mkdir(parents=True, exist_ok=True)
 
     print("\n" + "=" * 55)
@@ -119,13 +136,13 @@ def treinar_modelo(epocas: int = 20, learning_rate: float = 0.001, batch_size: i
     print(f"Ambiente operacional: {sistema_atual.upper()}")
     print(f"Diretório de saídas: {pasta_outputs.resolve()}")
 
-    # 1. carregando dados
+    # carregando dados
     print("\n[1/4] CARREGANDO DATASETS")
     train_loader, valid_loader, _, classes = obter_dataloaders(tamanho_lote=batch_size)
     print(f"  --> {len(classes)} classes carregadas: {classes}")
     print(f"  --> batches de treino: {len(train_loader)} | batches de validação: {len(valid_loader)}")
 
-    # 2. inicializando modelo, critério e otimizador
+    # inicializando modelo, critério e otimizador
     print("\n[2/4] INICIALIZANDO ARQUITETURA E OTIMIZADOR")
     modelo = CNNClassificadorGatos(num_classes=len(classes)).to(device)
     criterio = nn.CrossEntropyLoss()
@@ -236,7 +253,6 @@ def treinar_modelo(epocas: int = 20, learning_rate: float = 0.001, batch_size: i
     print(f"  - tempo médio por época: {tempo_medio_epoca:.2f}s")
     print(f"  - melhor modelo salvo em: {caminho_melhor_modelo}")
     print("\n  --> todos os processos foram finalizados.\n")
-
 
 if __name__ == "__main__":
     treinar_modelo(epocas=20, learning_rate=0.001, batch_size=32, paciencia=3)

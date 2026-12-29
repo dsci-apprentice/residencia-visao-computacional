@@ -1,6 +1,6 @@
 ﻿import json
 from pathlib import Path
-
+import platform
 import numpy as np
 from PIL import Image
 import streamlit as st
@@ -15,13 +15,22 @@ st.set_page_config(
 
 BASE_DIR = Path(__file__).resolve().parent
 DEVICE = torch.device("cpu")
+SISTEMA_ATUAL = platform.system().lower()
 
 GITHUB_PAGES_URL = "https://dsci-apprentice.github.io/residencia-visao-computacional/"
 
-CHECKPOINT_PADRAO = BASE_DIR / "outputs/windows/03_fine_tuning/runs/run_001/mobilenet_fine_tuning.pth"
+# caminho padrão alinhado ao sistema operacional atual
+CHECKPOINT_PADRAO = (
+    BASE_DIR
+    / "outputs"
+    / SISTEMA_ATUAL
+    / "03_fine_tuning"
+    / "runs"
+    / "run_001"
+    / "mobilenet_fine_tuning.pth"
+)
 
-# classifier[1] é um Sequential(Dropout, Linear), então o peso da Linear
-# fica no índice 1 dentro dele: classifier.1.1.weight.
+# índice do peso linear dentro de classifier[1]
 CHAVE_CAMADA_FINAL = "classifier.1.1.weight"
 
 CLASSES_PADRAO = [
@@ -52,13 +61,11 @@ TRANSFORMACAO = transforms.Compose([
     ),
 ])
 
-
 def descobrir_checkpoints() -> list[str]:
     pasta_outputs = BASE_DIR / "outputs"
     if not pasta_outputs.is_dir():
         return []
     return [str(p) for p in sorted(pasta_outputs.rglob("*.pth")) if p.is_file()]
-
 
 def descobrir_classes_em_pasta(caminho_pasta: str) -> list[str] | None:
     if not caminho_pasta.strip():
@@ -69,23 +76,26 @@ def descobrir_classes_em_pasta(caminho_pasta: str) -> list[str] | None:
     subpastas = sorted(item.name for item in pasta.iterdir() if item.is_dir())
     return subpastas if subpastas else None
 
-
 def pasta_padrao_existente() -> str:
     for candidata in PASTAS_CLASSES_CANDIDATAS:
         if candidata.is_dir():
             return str(candidata)
     return str(PASTAS_CLASSES_CANDIDATAS[0])
 
-
 def carregar_metricas_referencia(caminho_checkpoint: str) -> dict | None:
-    relatorio_json = Path(caminho_checkpoint).parent / "10_relatorio_fine_tuning.json"
-    if not relatorio_json.is_file():
+    pasta_ckpt = Path(caminho_checkpoint).parent
+    candidatos = (
+        pasta_ckpt / "10_relatorio_fine_tuning.json",
+        pasta_ckpt / "09_relatorio_transfer_learning.json",
+        pasta_ckpt / "06_tempo_treino.json",
+    )
+    relatorio_json = next((p for p in candidatos if p.is_file()), None)
+    if relatorio_json is None:
         return None
     try:
         return json.loads(relatorio_json.read_text(encoding="utf-8"))
     except Exception:
         return None
-
 
 def extrair_acuracia_referencia(dados_json: dict | None) -> str | None:
     if not isinstance(dados_json, dict):
@@ -105,15 +115,13 @@ def extrair_acuracia_referencia(dados_json: dict | None) -> str | None:
             return f"{pct:.2f}%"
     return None
 
-
 @st.cache_resource
 def carregar_estado(caminho_checkpoint: str):
-    # weights_only=True impede a execução de código embutido no arquivo.
+    # impede execução de código embutido no checkpoint
     estado = torch.load(caminho_checkpoint, map_location=DEVICE, weights_only=True)
     if isinstance(estado, dict) and "model_state_dict" in estado:
         estado = estado["model_state_dict"]
     return estado
-
 
 def inferir_num_classes(estado) -> int | None:
     if not isinstance(estado, dict):
@@ -123,7 +131,6 @@ def inferir_num_classes(estado) -> int | None:
         return None
     return int(tensor.shape[0])
 
-
 def obter_num_classes(caminho_checkpoint: str) -> int | None:
     if not Path(caminho_checkpoint).is_file():
         return None
@@ -131,7 +138,6 @@ def obter_num_classes(caminho_checkpoint: str) -> int | None:
         return inferir_num_classes(carregar_estado(caminho_checkpoint))
     except Exception:
         return None
-
 
 @st.cache_resource
 def carregar_modelo(caminho_checkpoint: str, num_classes: int):
@@ -146,14 +152,12 @@ def carregar_modelo(caminho_checkpoint: str, num_classes: int):
     modelo.eval()
     return modelo
 
-
 def prever_imagem(imagem: Image.Image, modelo, classes: list[str]):
     tensor = TRANSFORMACAO(imagem).unsqueeze(0).to(DEVICE)
-    with torch.no_grad():
+    with torch.inference_mode():
         probs = torch.softmax(modelo(tensor), dim=1).squeeze(0).cpu().numpy()
     ordem = np.argsort(probs)[::-1]
     return [(classes[i], float(probs[i])) for i in ordem]
-
 
 st.title("Bancada de Inferência — MobileNetV2 (Fine-Tuning)")
 st.caption(
@@ -165,7 +169,15 @@ checkpoints_existentes = descobrir_checkpoints()
 with st.sidebar:
     st.header("Parâmetros Experimentais")
     if checkpoints_existentes:
-        ckpt_escolhido = st.selectbox("Checkpoint (.pth)", checkpoints_existentes)
+        indice_padrao = 0
+        padrao_str = str(CHECKPOINT_PADRAO)
+        if padrao_str in checkpoints_existentes:
+            indice_padrao = checkpoints_existentes.index(padrao_str)
+        ckpt_escolhido = st.selectbox(
+            "Checkpoint (.pth)",
+            checkpoints_existentes,
+            index=indice_padrao,
+        )
     else:
         ckpt_escolhido = st.text_input(
             "Caminho do checkpoint (.pth)",

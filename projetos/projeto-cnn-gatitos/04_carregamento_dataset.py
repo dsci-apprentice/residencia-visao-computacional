@@ -1,13 +1,13 @@
 import sys
 from pathlib import Path
-import torch
 from torchvision import transforms, datasets
 from torch.utils.data import DataLoader
 
 # definição dos caminhos das pastas reorganizadas
-pasta_train = Path("./dados_reorganizados/train")
-pasta_valid = Path("./dados_reorganizados/valid")
-pasta_test = Path("./dados_reorganizados/test")
+BASE_DIR = Path(__file__).resolve().parent
+pasta_train = BASE_DIR / "dados_reorganizados" / "train"
+pasta_valid = BASE_DIR / "dados_reorganizados" / "valid"
+pasta_test = BASE_DIR / "dados_reorganizados" / "test"
 
 # configuração padrão de resolução e tamanho do lote
 img_size = (128, 128)
@@ -23,7 +23,15 @@ transform_base = transforms.Compose([
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
 
+def _validar_pasta(caminho: Path) -> None:
+    if not caminho.is_dir():
+        raise FileNotFoundError(f"pasta não encontrada: {caminho}")
+
 def obter_dataloaders(tamanho_lote: int = batch_size):
+    _validar_pasta(pasta_train)
+    _validar_pasta(pasta_valid)
+    _validar_pasta(pasta_test)
+
     # criação dos datasets a partir da estrutura de pastas
     ds_train = datasets.ImageFolder(root=pasta_train, transform=transform_base)
     ds_valid = datasets.ImageFolder(root=pasta_valid, transform=transform_base)
@@ -40,7 +48,7 @@ if __name__ == "__main__":
     # teste de iteração no dataloader de treino
     train_loader, valid_loader, test_loader, classes = obter_dataloaders()
     imagens, rotulos = next(iter(train_loader))
-    
+
     print(f"sistema operacional detectado: {sys.platform}")
     print(f"num_workers configurado automaticamente: {num_workers}")
     print(f"quantidade de classes encontradas: {len(classes)}")

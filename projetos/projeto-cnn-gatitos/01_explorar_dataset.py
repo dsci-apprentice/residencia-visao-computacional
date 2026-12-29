@@ -5,10 +5,12 @@ import kagglehub
 import matplotlib.pyplot as plt
 from PIL import Image
 
+# ancora a pasta do projeto para saídas independentes do cwd
+BASE_DIR = Path(__file__).resolve().parent
 
 def gerar_caracterizacao_visual(caminho_base: Path):
     sistema_atual = platform.system().lower()
-    pasta_saida = Path(f"outputs/{sistema_atual}/01_cnn_scratch/runs/run_001")
+    pasta_saida = BASE_DIR / "outputs" / sistema_atual / "01_cnn_scratch" / "runs" / "run_001"
     pasta_saida.mkdir(parents=True, exist_ok=True)
 
     # prioriza train ou a primeira divisão com classes
@@ -59,8 +61,10 @@ def gerar_caracterizacao_visual(caminho_base: Path):
                 ax.set_title(nome_classe, fontsize=10, fontweight="bold", pad=8)
 
             except Exception as exc:
-                ax.text(0.5, 0.5, f"Erro ao abrir\n{nome_classe}\n({exc})",
-                        ha="center", va="center", fontsize=8)
+                ax.text(
+                    0.5, 0.5, f"Erro ao abrir\n{nome_classe}\n({exc})",
+                    ha="center", va="center", fontsize=8
+                )
                 ax.set_title(nome_classe, fontsize=10, fontweight="bold", pad=8)
 
             ax.set_xticks([])
@@ -78,7 +82,6 @@ def gerar_caracterizacao_visual(caminho_base: Path):
     plt.savefig(caminho_fig, dpi=200)
     plt.close(fig)
     print(f"--> caracterização visual salva em: {caminho_fig}")
-
 
 def inspecionar_dataset(caminho_base: Path):
     # valida o diretório do dataset
@@ -120,7 +123,6 @@ def inspecionar_dataset(caminho_base: Path):
 
     # apresenta o total de imagens do dataset
     print(f"=== total geral de imagens no dataset bruto: {total_geral_imagens} ===")
-
 
 if __name__ == "__main__":
     # baixa o dataset ou recupera do cache

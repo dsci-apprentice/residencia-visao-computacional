@@ -5,6 +5,9 @@ from pathlib import Path
 import time
 import torch
 
+# ancora a pasta do projeto para saídas independentes do cwd
+BASE_DIR = Path(__file__).resolve().parent
+
 def coletar_metadados_hardware():
     # coleta informações do sistema e hardware
     metadados = {
@@ -22,7 +25,7 @@ def coletar_metadados_hardware():
         metadados["gpu_nome"] = torch.cuda.get_device_name(0)
         metadados["gpu_quantidade"] = torch.cuda.device_count()
         metadados["cuda_versao"] = torch.version.cuda
-        
+
         # consulta a memória total da gpu em gigabytes
         memoria_total_bytes = torch.cuda.get_device_properties(0).total_memory
         metadados["gpu_memoria_total_gb"] = round(memoria_total_bytes / (1024 ** 3), 2)
@@ -32,27 +35,25 @@ def coletar_metadados_hardware():
     return metadados
 
 def salvar_relatorio_hardware(metadados):
-    # DETECÇÃO DINÂMICA DO SISTEMA OPERACIONAL
+    # detecção dinâmica do sistema operacional
     sistema_atual = platform.system().lower()
-    pasta_outputs = Path(f"outputs/{sistema_atual}/01_cnn_scratch/runs/run_001")
+    pasta_outputs = BASE_DIR / "outputs" / sistema_atual / "01_cnn_scratch" / "runs" / "run_001"
     pasta_outputs.mkdir(parents=True, exist_ok=True)
-    
+
     caminho_arquivo = pasta_outputs / "08_metadados_hardware.json"
 
-    # salva os metadados coletados em formato json estruturado
     with open(caminho_arquivo, "w", encoding="utf-8") as f:
         json.dump(metadados, f, indent=4, ensure_ascii=False)
 
     print("=== metadados de hardware e ambiente coletados ===")
     for chave, valor in metadados.items():
         print(f"  - {chave}: {valor}")
-    
+
     print(f"\n  --> relatório salvo com sucesso em: {caminho_arquivo}")
 
 if __name__ == "__main__":
     inicio_tempo = time.time()
-    
-    # executa a coleta dos metadados
+
     dados_hardware = coletar_metadados_hardware()
     salvar_relatorio_hardware(dados_hardware)
 
