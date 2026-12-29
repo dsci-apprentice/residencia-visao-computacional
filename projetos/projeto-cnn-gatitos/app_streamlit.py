@@ -27,44 +27,32 @@ CLASSES_PADRAO = [
 
 st.set_page_config(
     page_title="Bancada de Inferência — MobileNetV2",
-    layout="centered",
+    layout="wide",
 )
 
-def listar_checkpoints() -> list[Path]:
-    # busca checkpoints .pth disponíveis sob outputs/
-    if not OUTPUTS_DIR.exists():
-        return []
-    return sorted(OUTPUTS_DIR.rglob("*.pth"))
-
-def selecionar_checkpoint_padrao(checkpoints: list[Path]) -> int:
+def resolver_checkpoint() -> Path | None:
     # prioriza o so atual e faz fallback para windows no streamlit linux
-    if not checkpoints:
-        return 0
-
     so_atual = "windows" if platform.system().lower() == "windows" else "linux"
-    alvo = (
+    candidatos = [
         OUTPUTS_DIR
         / so_atual
         / "03_fine_tuning"
         / "runs"
         / "run_001"
-        / "mobilenet_fine_tuning.pth"
-    )
-    if alvo in checkpoints:
-        return checkpoints.index(alvo)
-
-    alvo_win = (
+        / "mobilenet_fine_tuning.pth",
         OUTPUTS_DIR
         / "windows"
         / "03_fine_tuning"
         / "runs"
         / "run_001"
-        / "mobilenet_fine_tuning.pth"
-    )
-    if alvo_win in checkpoints:
-        return checkpoints.index(alvo_win)
+        / "mobilenet_fine_tuning.pth",
+    ]
+    for caminho in candidatos:
+        if caminho.exists():
+            return caminho
 
-    return 0
+    encontrados = sorted(OUTPUTS_DIR.rglob("*.pth")) if OUTPUTS_DIR.exists() else []
+    return encontrados[0] if encontrados else None
 
 def carregar_classes() -> tuple[list[str], str | None]:
     # lê subpastas locais e sinaliza divergência em relação ao mapeamento padrão
@@ -168,23 +156,15 @@ st.markdown(
     "[Relatórios no GitHub Pages](https://dsci-apprentice.github.io/residencia-visao-computacional/)"
 )
 
-checkpoints = listar_checkpoints()
-if not checkpoints:
+checkpoint_path = resolver_checkpoint()
+if checkpoint_path is None:
     st.error(
         f"Nenhum checkpoint `.pth` encontrado em `{OUTPUTS_DIR}`. "
         "Verifique se o modelo foi versionado na pasta `outputs/`."
     )
     st.stop()
 
-idx_padrao = selecionar_checkpoint_padrao(checkpoints)
-checkpoint_selecionado = st.selectbox(
-    "Checkpoint selecionado",
-    options=checkpoints,
-    index=idx_padrao,
-    format_func=lambda p: str(p.relative_to(BASE_DIR)).replace("\\", "/"),
-)
-
-acuracia_val = ler_acuracia_validacao(checkpoint_selecionado)
+acuracia_val = ler_acuracia_validacao(checkpoint_path)
 if acuracia_val is not None:
     st.caption(f"Acurácia de validação registrada no relatório: **{acuracia_val}**")
 
@@ -193,7 +173,7 @@ if aviso_classes:
     st.warning(aviso_classes)
 
 try:
-    modelo, num_classes_ckpt = carregar_modelo(str(checkpoint_selecionado))
+    modelo, num_classes_ckpt = carregar_modelo(str(checkpoint_path))
 except Exception as erro:
     st.error(f"Erro ao carregar o checkpoint: {erro}")
     st.stop()
@@ -213,9 +193,8 @@ arquivo = st.file_uploader(
 
 if arquivo is not None:
     imagem = Image.open(arquivo)
-    st.image(imagem, caption="Imagem enviada", use_container_width=True)
 
-    # inferência sem gradiente no checkpoint selecionado
+    # inferência sem gradiente no checkpoint resolvido
     tensor_entrada = preprocessar_imagem(imagem)
     with torch.no_grad():
         logits = modelo(tensor_entrada)
@@ -228,19 +207,25 @@ if arquivo is not None:
         (float(valores[0]) - float(valores[1])) * 100.0 if len(valores) > 1 else top1_prob
     )
 
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Predição (Top-1)", top1_classe)
-    col2.metric("Confiança Top-1", f"{top1_prob:.2f}%")
-    col3.metric("Margem sobre Top-2", f"{margem:.2f} p.p.")
+    col_img, col_res = st.columns([1.15, 1], gap="large")
 
-    st.subheader("Top-3 predições")
-    for rank, (prob, idx) in enumerate(zip(valores, indices), start=1):
-        st.write(f"**{rank}. {classes[int(idx)]}** — {float(prob) * 100.0:.2f}%")
+    with col_img:
+        st.image(imagem, caption="Imagem enviada", use_container_width=True)
 
-    with st.expander("Distribuição completa de probabilidades"):
-        dados_dist = {
-            classes[i]: float(probabilidades[i]) * 100.0
-            for i in range(len(classes))
-        }
-        for classe, pct in sorted(dados_dist.items(), key=lambda x: x[1], reverse=True):
-            st.write(f"- {classe}: {pct:.2f}%")
+    with col_res:
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Predição (Top-1)", top1_classe)
+        m2.metric("Confiança Top-1", f"{top1_prob:.2f}%")
+        m3.metric("Margem sobre Top-2", f"{margem:.2f} p.p.")
+
+        st.subheader("Top-3 predições")
+        for rank, (prob, idx) in enumerate(zip(valores, indices), start=1):
+            st.write(f"**{rank}. {classes[int(idx)]}** — {float(prob) * 100.0:.2f}%")
+
+        with st.expander("Distribuição completa de probabilidades"):
+            dados_dist = {
+                classes[i]: float(probabilidades[i]) * 100.0
+                for i in range(len(classes))
+            }
+            for classe, pct in sorted(dados_dist.items(), key=lambda x: x[1], reverse=True):
+                st.write(f"- {classe}: {pct:.2f}%")
