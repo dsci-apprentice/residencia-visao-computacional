@@ -19,7 +19,6 @@ SISTEMA_ATUAL = platform.system().lower()
 
 GITHUB_PAGES_URL = "https://dsci-apprentice.github.io/residencia-visao-computacional/"
 
-# caminho padrão alinhado ao sistema operacional atual
 CHECKPOINT_PADRAO = (
     BASE_DIR
     / "outputs"
@@ -159,6 +158,7 @@ def prever_imagem(imagem: Image.Image, modelo, classes: list[str]):
     ordem = np.argsort(probs)[::-1]
     return [(classes[i], float(probs[i])) for i in ordem]
 
+
 st.title("Bancada de Inferência — MobileNetV2 (Fine-Tuning)")
 st.caption(
     "Avaliação experimental em CPU com entrada 128x128 (RGB) e normalização ImageNet. "
@@ -202,6 +202,9 @@ with st.sidebar:
 
     if classes_detectadas:
         st.caption(f"Origem dinâmica ativa: {pasta_classes_input}")
+        # avisa se a ordem/caixa local diferir da lista de referência do treino
+        if [c.casefold() for c in classes_detectadas] != [c.casefold() for c in CLASSES_PADRAO]:
+            st.warning("As subpastas locais diferem das classes padrão; confira a ordem antes de inferir.")
     else:
         st.caption(
             f"Origem dinâmica indisponível; usando lista padrão de {len(classes_base)} classes."

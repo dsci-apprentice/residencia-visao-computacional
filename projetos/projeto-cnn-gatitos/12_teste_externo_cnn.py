@@ -1,10 +1,10 @@
 import importlib
 import json
 import os
-import platform
 import random
 import shutil
 import sys
+import platform
 from pathlib import Path
 import kagglehub
 import matplotlib.pyplot as plt
@@ -18,7 +18,6 @@ BASE_DIR = Path(__file__).resolve().parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-# configura a reprodutibilidade dos experimentos
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
@@ -62,10 +61,9 @@ def preparar_dataset_externo_local(caminho_cache: Path, caminho_destino: Path):
         "Leopard in wild": "leopard",
         "Lion in wild": "lion",
         "Snow Leopard in wild": "snow_leopard",
-        "Tiger in wild": "tiger"
+        "Tiger in wild": "tiger",
     }
 
-    # limpa estrutura antiga inválida antes de padronizar
     if caminho_destino.exists():
         subpastas_locais = [p.name for p in caminho_destino.iterdir() if p.is_dir()]
         if "resize-224" in subpastas_locais or not subpastas_locais:
@@ -74,35 +72,30 @@ def preparar_dataset_externo_local(caminho_cache: Path, caminho_destino: Path):
 
     caminho_destino.mkdir(parents=True, exist_ok=True)
 
-    if not any(caminho_destino.iterdir()):
-        print("\norganizando e padronizando o dataset externo na pasta local...")
-        encontrou_classes = False
+    print("\norganizando e padronizando o dataset externo na pasta local...")
+    encontrou_classes = False
 
-        for item in caminho_cache.glob("**/*"):
-            if item.is_dir() and item.name in mapa_normalizacao:
-                encontrou_classes = True
-                nome_padronizado = mapa_normalizacao[item.name]
+    for item in caminho_cache.glob("**/*"):
+        if item.is_dir() and item.name in mapa_normalizacao:
+            encontrou_classes = True
+            nome_padronizado = mapa_normalizacao[item.name]
+            destino_sub = caminho_destino / nome_padronizado
+            # dirs_exist_ok evita falha em reexecuções com subpastas já criadas
+            shutil.copytree(item, destino_sub, dirs_exist_ok=True)
+            print(f"  [ok] '{item.name}' sincronizado em -> '{nome_padronizado}'")
+
+    if not encontrou_classes:
+        for item in caminho_cache.iterdir():
+            if item.is_dir() and item.name != "resize-224":
+                nome_padronizado = item.name.lower().replace(" ", "_")
                 destino_sub = caminho_destino / nome_padronizado
-                if not destino_sub.exists():
-                    shutil.copytree(item, destino_sub)
-                    print(f"  [ok] '{item.name}' copiado para -> '{nome_padronizado}'")
+                shutil.copytree(item, destino_sub, dirs_exist_ok=True)
+                print(f"  [ok] '{item.name}' sincronizado em -> '{nome_padronizado}'")
 
-        if not encontrou_classes:
-            for item in caminho_cache.iterdir():
-                if item.is_dir() and item.name != "resize-224":
-                    nome_padronizado = item.name.lower().replace(" ", "_")
-                    destino_sub = caminho_destino / nome_padronizado
-                    if not destino_sub.exists():
-                        shutil.copytree(item, destino_sub)
-                        print(f"  [ok] '{item.name}' copiado para -> '{nome_padronizado}'")
-    else:
-        print("\n  [ok] dataset externo local já estruturado e pronto para uso.")
-
-# aplica o mesmo pré-processamento utilizado no treinamento
 transformacoes = transforms.Compose([
     transforms.Resize((128, 128)),
     transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
 ])
 
 def executar_inferencia(modelo, dataset, indices, classes_modelo, origem):
@@ -134,7 +127,7 @@ def executar_inferencia(modelo, dataset, indices, classes_modelo, origem):
                 "confianca_percentual": round(confianca_pct, 2),
                 "classes_compativeis": comparavel,
                 "acertou": acertou,
-                "tensor_original": imagem
+                "tensor_original": imagem,
             })
 
             print(f"  - real: {classe_real} | predita: {classe_predita} | confiança: {confianca_pct:.2f}%")
@@ -152,13 +145,13 @@ def calcular_indicadores(resultados):
         "total_classes_comparaveis": len(comparaveis),
         "acertos": int(acertos),
         "erros": len(comparaveis) - acertos,
-        "acuracia_percentual": round(acertos / len(comparaveis) * 100, 2) if comparaveis else None
+        "acuracia_percentual": round(acertos / len(comparaveis) * 100, 2) if comparaveis else None,
     }
 
 def gerar_visualizacao(resultados_desenvolvimento, resultados_externos, pasta_destino: Path):
     grupos = [
         ("Dataset de Desenvolvimento", resultados_desenvolvimento),
-        ("Dataset Externo Padronizado", resultados_externos)
+        ("Dataset Externo Padronizado", resultados_externos),
     ]
 
     fig, eixos = plt.subplots(2, qtd_amostras, figsize=(4 * qtd_amostras, 11))
@@ -204,7 +197,7 @@ def gerar_visualizacao(resultados_desenvolvimento, resultados_externos, pasta_de
         "Análise Comparativa de Comportamento da CNN:\nDesenvolvimento vs. Mundo Real Padronizado",
         fontsize=14,
         fontweight="bold",
-        y=0.96
+        y=0.96,
     )
     plt.tight_layout(rect=[0.05, 0.05, 0.95, 0.92])
 
@@ -227,7 +220,6 @@ def executar_teste_externo_cnn():
     print("\n=== TESTE EXTERNO DA CNN ===")
     print(f"ambiente operacional: {sistema_atual.upper()}")
 
-    print("\ncarregando dataset de desenvolvimento...")
     if not caminho_desenvolvimento.exists():
         raise FileNotFoundError(f"o caminho do dataset de desenvolvimento '{caminho_desenvolvimento}' não existe!")
 
@@ -244,7 +236,6 @@ def executar_teste_externo_cnn():
     dataset_externo = datasets.ImageFolder(root=str(caminho_externo), transform=transformacoes)
     print(f"\nclasses do dataset externo padronizado: {dataset_externo.classes}")
 
-    print("\ncarregando modelo treinado...")
     if not caminho_pesos.exists():
         raise FileNotFoundError(f"o arquivo '{caminho_pesos}' não foi encontrado!")
 
@@ -261,7 +252,6 @@ def executar_teste_externo_cnn():
 
     print(f"modelo carregado no dispositivo: {device}")
 
-    print("\nselecionando imagens para inferência...")
     if len(dataset_desenvolvimento) == 0 or len(dataset_externo) == 0:
         raise ValueError("um dos datasets não possui imagens disponíveis!")
 
@@ -271,10 +261,7 @@ def executar_teste_externo_cnn():
     indices_dev = random.sample(range(len(dataset_desenvolvimento)), qtd_dev)
     indices_ext = random.sample(range(len(dataset_externo)), qtd_ext)
 
-    print("\ninferindo imagens do dataset de desenvolvimento...")
     resultados_desenvolvimento = executar_inferencia(modelo, dataset_desenvolvimento, indices_dev, classes_modelo, "desenvolvimento")
-
-    print("\ninferindo imagens do dataset externo padronizado...")
     resultados_externos = executar_inferencia(modelo, dataset_externo, indices_ext, classes_modelo, "mundo_real_padronizado")
 
     indicadores_desenvolvimento = calcular_indicadores(resultados_desenvolvimento)
@@ -284,7 +271,6 @@ def executar_teste_externo_cnn():
     print(f"confiança média no desenvolvimento: {indicadores_desenvolvimento['confianca_media_percentual']}%")
     print(f"confiança média no dataset externo: {indicadores_externos['confianca_media_percentual']}%")
 
-    print("\ngerando visualização dos resultados...")
     caminho_figura = gerar_visualizacao(resultados_desenvolvimento, resultados_externos, pasta_outputs)
 
     def preparar_resultados(resultados):
@@ -302,18 +288,17 @@ def executar_teste_externo_cnn():
         "resultados": {
             "desenvolvimento": {
                 "indicadores": indicadores_desenvolvimento,
-                "inferencias": preparar_resultados(resultados_desenvolvimento)
+                "inferencias": preparar_resultados(resultados_desenvolvimento),
             },
             "mundo_real_padronizado": {
                 "indicadores": indicadores_externos,
-                "inferencias": preparar_resultados(resultados_externos)
-            }
-        }
+                "inferencias": preparar_resultados(resultados_externos),
+            },
+        },
     }
 
     caminho_json = pasta_outputs / "12_relatorio_teste_externo_cnn.json"
-    with open(caminho_json, "w", encoding="utf-8") as arquivo:
-        json.dump(relatorio, arquivo, indent=4, ensure_ascii=False)
+    caminho_json.write_text(json.dumps(relatorio, indent=4, ensure_ascii=False), encoding="utf-8")
 
     print(f"\nvisualização salva em: {caminho_figura}")
     print(f"relatório json salvo em: {caminho_json}")
