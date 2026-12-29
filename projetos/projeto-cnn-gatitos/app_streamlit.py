@@ -1,36 +1,16 @@
 ﻿import json
-from pathlib import Path
 import platform
-import numpy as np
-from PIL import Image
+from pathlib import Path
 import streamlit as st
 import torch
 import torch.nn as nn
+from PIL import Image
 from torchvision import models, transforms
 
-st.set_page_config(
-    page_title="P&D — Inferência MobileNetV2 (Fine-Tuning)",
-    layout="wide",
-)
-
+# caminhos base ancorados no diretório do script
 BASE_DIR = Path(__file__).resolve().parent
-DEVICE = torch.device("cpu")
-SISTEMA_ATUAL = platform.system().lower()
-
-GITHUB_PAGES_URL = "https://dsci-apprentice.github.io/residencia-visao-computacional/"
-
-CHECKPOINT_PADRAO = (
-    BASE_DIR
-    / "outputs"
-    / SISTEMA_ATUAL
-    / "03_fine_tuning"
-    / "runs"
-    / "run_001"
-    / "mobilenet_fine_tuning.pth"
-)
-
-# índice do peso linear dentro de classifier[1]
-CHAVE_CAMADA_FINAL = "classifier.1.1.weight"
+OUTPUTS_DIR = BASE_DIR / "outputs"
+DADOS_DIR = BASE_DIR / "dados_reorganizados" / "train"
 
 CLASSES_PADRAO = [
     "AFRICAN LEOPARD",
@@ -45,260 +25,206 @@ CLASSES_PADRAO = [
     "TIGER",
 ]
 
-PASTAS_CLASSES_CANDIDATAS = [
-    BASE_DIR / "dados_reorganizados/train",
-    Path.home()
-    / ".cache/kagglehub/datasets/gpiosenka/cats-in-the-wild-image-classification/versions/1/train",
-]
+st.set_page_config(
+    page_title="Bancada de Inferência — MobileNetV2",
+    layout="centered",
+)
 
-TRANSFORMACAO = transforms.Compose([
-    transforms.Resize((128, 128)),
-    transforms.ToTensor(),
-    transforms.Normalize(
-        mean=[0.485, 0.456, 0.406],
-        std=[0.229, 0.224, 0.225],
-    ),
-])
-
-def descobrir_checkpoints() -> list[str]:
-    pasta_outputs = BASE_DIR / "outputs"
-    if not pasta_outputs.is_dir():
+def listar_checkpoints() -> list[Path]:
+    # busca checkpoints .pth disponíveis sob outputs/
+    if not OUTPUTS_DIR.exists():
         return []
-    return [str(p) for p in sorted(pasta_outputs.rglob("*.pth")) if p.is_file()]
+    return sorted(OUTPUTS_DIR.rglob("*.pth"))
 
-def descobrir_classes_em_pasta(caminho_pasta: str) -> list[str] | None:
-    if not caminho_pasta.strip():
-        return None
-    pasta = Path(caminho_pasta.strip())
-    if not pasta.is_dir():
-        return None
-    subpastas = sorted(item.name for item in pasta.iterdir() if item.is_dir())
-    return subpastas if subpastas else None
+def selecionar_checkpoint_padrao(checkpoints: list[Path]) -> int:
+    # prioriza o so atual e faz fallback para windows no streamlit linux
+    if not checkpoints:
+        return 0
 
-def pasta_padrao_existente() -> str:
-    for candidata in PASTAS_CLASSES_CANDIDATAS:
-        if candidata.is_dir():
-            return str(candidata)
-    return str(PASTAS_CLASSES_CANDIDATAS[0])
-
-def carregar_metricas_referencia(caminho_checkpoint: str) -> dict | None:
-    pasta_ckpt = Path(caminho_checkpoint).parent
-    candidatos = (
-        pasta_ckpt / "10_relatorio_fine_tuning.json",
-        pasta_ckpt / "09_relatorio_transfer_learning.json",
-        pasta_ckpt / "06_tempo_treino.json",
+    so_atual = "windows" if platform.system().lower() == "windows" else "linux"
+    alvo = (
+        OUTPUTS_DIR
+        / so_atual
+        / "03_fine_tuning"
+        / "runs"
+        / "run_001"
+        / "mobilenet_fine_tuning.pth"
     )
-    relatorio_json = next((p for p in candidatos if p.is_file()), None)
-    if relatorio_json is None:
+    if alvo in checkpoints:
+        return checkpoints.index(alvo)
+
+    alvo_win = (
+        OUTPUTS_DIR
+        / "windows"
+        / "03_fine_tuning"
+        / "runs"
+        / "run_001"
+        / "mobilenet_fine_tuning.pth"
+    )
+    if alvo_win in checkpoints:
+        return checkpoints.index(alvo_win)
+
+    return 0
+
+def carregar_classes() -> tuple[list[str], str | None]:
+    # lê subpastas locais e sinaliza divergência em relação ao mapeamento padrão
+    if DADOS_DIR.exists():
+        subpastas = sorted([p.name for p in DADOS_DIR.iterdir() if p.is_dir()])
+        if subpastas:
+            aviso = None
+            if [c.lower() for c in subpastas] != [c.lower() for c in CLASSES_PADRAO]:
+                aviso = (
+                    "As subpastas locais de classes diferem da ordem/nomes de "
+                    "`CLASSES_PADRAO`. Verifique se o checkpoint foi treinado "
+                    "com esse mesmo mapeamento."
+                )
+            elif subpastas != CLASSES_PADRAO:
+                aviso = (
+                    "A caixa (maiúsculas/minúsculas) das subpastas locais difere "
+                    "de `CLASSES_PADRAO`."
+                )
+            return subpastas, aviso
+
+    return CLASSES_PADRAO.copy(), None
+
+def ler_acuracia_validacao(checkpoint_path: Path) -> str | None:
+    # normaliza fração (0-1) ou percentual no relatório json do run
+    relatorio_path = checkpoint_path.parent / "10_relatorio_fine_tuning.json"
+    if not relatorio_path.exists():
         return None
+
     try:
-        return json.loads(relatorio_json.read_text(encoding="utf-8"))
+        dados = json.loads(relatorio_path.read_text(encoding="utf-8"))
     except Exception:
         return None
 
-def extrair_acuracia_referencia(dados_json: dict | None) -> str | None:
-    if not isinstance(dados_json, dict):
-        return None
-    chaves = (
-        "melhor_acuracia_validacao_pct",
-        "acuracia_teste",
-        "test_accuracy",
-        "acuracia_validacao",
-        "val_accuracy",
-        "acuracia",
-    )
-    for chave in chaves:
-        valor = dados_json.get(chave)
+    for chave in ("acuracia_validacao", "best_val_acc", "melhor_acuracia_validacao"):
+        valor = dados.get(chave)
         if isinstance(valor, (int, float)):
-            pct = valor * 100 if valor <= 1.0 else valor
-            return f"{pct:.2f}%"
+            if valor <= 1.0:
+                valor *= 100.0
+            return f"{valor:.2f}%"
     return None
 
 @st.cache_resource
-def carregar_estado(caminho_checkpoint: str):
-    # impede execução de código embutido no checkpoint
-    estado = torch.load(caminho_checkpoint, map_location=DEVICE, weights_only=True)
-    if isinstance(estado, dict) and "model_state_dict" in estado:
-        estado = estado["model_state_dict"]
-    return estado
-
-def inferir_num_classes(estado) -> int | None:
-    if not isinstance(estado, dict):
-        return None
-    tensor = estado.get(CHAVE_CAMADA_FINAL)
-    if tensor is None or not hasattr(tensor, "shape"):
-        return None
-    return int(tensor.shape[0])
-
-def obter_num_classes(caminho_checkpoint: str) -> int | None:
-    if not Path(caminho_checkpoint).is_file():
-        return None
-    try:
-        return inferir_num_classes(carregar_estado(caminho_checkpoint))
-    except Exception:
-        return None
-
-@st.cache_resource
-def carregar_modelo(caminho_checkpoint: str, num_classes: int):
-    modelo = models.mobilenet_v2(weights=None)
-    in_features = modelo.classifier[1].in_features
-    modelo.classifier[1] = nn.Sequential(
-        nn.Dropout(p=0.2),
-        nn.Linear(in_features, num_classes),
+def carregar_modelo(checkpoint_path_str: str) -> tuple[nn.Module, int]:
+    # carrega state_dict em cpu com weights_only=True
+    checkpoint_path = Path(checkpoint_path_str)
+    state_dict = torch.load(
+        checkpoint_path,
+        map_location=torch.device("cpu"),
+        weights_only=True,
     )
-    modelo.load_state_dict(carregar_estado(caminho_checkpoint))
-    modelo.to(DEVICE)
+
+    if isinstance(state_dict, dict) and "model_state_dict" in state_dict:
+        state_dict = state_dict["model_state_dict"]
+
+    # infere número de classes pela camada final do classificador
+    num_classes = len(CLASSES_PADRAO)
+    for chave, tensor in state_dict.items():
+        if chave.endswith("classifier.1.weight") or chave.endswith("classifier.weight"):
+            num_classes = int(tensor.shape[0])
+            break
+
+    modelo = models.mobilenet_v2(weights=None)
+    modelo.classifier[1] = nn.Linear(modelo.last_channel, num_classes)
+    modelo.load_state_dict(state_dict)
     modelo.eval()
-    return modelo
+    return modelo, num_classes
 
-def prever_imagem(imagem: Image.Image, modelo, classes: list[str]):
-    tensor = TRANSFORMACAO(imagem).unsqueeze(0).to(DEVICE)
-    with torch.inference_mode():
-        probs = torch.softmax(modelo(tensor), dim=1).squeeze(0).cpu().numpy()
-    ordem = np.argsort(probs)[::-1]
-    return [(classes[i], float(probs[i])) for i in ordem]
-
+def preprocessar_imagem(imagem: Image.Image) -> torch.Tensor:
+    # normalização imagenet em 128x128 rgb
+    transformacao = transforms.Compose(
+        [
+            transforms.Resize((128, 128)),
+            transforms.ToTensor(),
+            transforms.Normalize(
+                mean=[0.485, 0.456, 0.406],
+                std=[0.229, 0.224, 0.225],
+            ),
+        ]
+    )
+    return transformacao(imagem.convert("RGB")).unsqueeze(0)
 
 st.title("Bancada de Inferência — MobileNetV2 (Fine-Tuning)")
-st.caption(
+st.markdown(
     "Avaliação experimental em CPU com entrada 128x128 (RGB) e normalização ImageNet. "
-    f"[Relatórios no GitHub Pages]({GITHUB_PAGES_URL})"
+    "[Relatórios no GitHub Pages](https://dsci-apprentice.github.io/residencia-visao-computacional/)"
 )
 
-checkpoints_existentes = descobrir_checkpoints()
-with st.sidebar:
-    st.header("Parâmetros Experimentais")
-    if checkpoints_existentes:
-        indice_padrao = 0
-        padrao_str = str(CHECKPOINT_PADRAO)
-        if padrao_str in checkpoints_existentes:
-            indice_padrao = checkpoints_existentes.index(padrao_str)
-        ckpt_escolhido = st.selectbox(
-            "Checkpoint (.pth)",
-            checkpoints_existentes,
-            index=indice_padrao,
-        )
-    else:
-        ckpt_escolhido = st.text_input(
-            "Caminho do checkpoint (.pth)",
-            value=str(CHECKPOINT_PADRAO),
-        )
-
-    num_classes_ckpt = obter_num_classes(ckpt_escolhido)
-    num_classes_esperado = num_classes_ckpt if num_classes_ckpt else len(CLASSES_PADRAO)
-
-    st.subheader("Origem dinâmica das classes")
-    pasta_classes_input = st.text_input(
-        "Pasta com subpastas de classes (opcional)",
-        value=pasta_padrao_existente(),
-    )
-    classes_detectadas = descobrir_classes_em_pasta(pasta_classes_input)
-    if classes_detectadas:
-        classes_base = classes_detectadas
-    elif num_classes_esperado == len(CLASSES_PADRAO):
-        classes_base = CLASSES_PADRAO
-    else:
-        classes_base = [f"CLASSE_{i}" for i in range(num_classes_esperado)]
-
-    if classes_detectadas:
-        st.caption(f"Origem dinâmica ativa: {pasta_classes_input}")
-        # avisa se a ordem/caixa local diferir da lista de referência do treino
-        if [c.casefold() for c in classes_detectadas] != [c.casefold() for c in CLASSES_PADRAO]:
-            st.warning("As subpastas locais diferem das classes padrão; confira a ordem antes de inferir.")
-    else:
-        st.caption(
-            f"Origem dinâmica indisponível; usando lista padrão de {len(classes_base)} classes."
-        )
-
-    texto_classes = st.text_area(
-        "Classes ativas (uma por linha, na ordem do treino)",
-        value="\n".join(classes_base),
-        height=240,
-    )
-    classes = [linha.strip() for linha in texto_classes.splitlines() if linha.strip()]
-
-if not classes:
-    st.warning("Configure ao menos uma classe na barra lateral.")
-    st.stop()
-
-if num_classes_ckpt is not None and len(classes) != num_classes_ckpt:
-    st.warning(
-        f"O checkpoint espera {num_classes_ckpt} classes, mas há {len(classes)} configuradas."
+checkpoints = listar_checkpoints()
+if not checkpoints:
+    st.error(
+        f"Nenhum checkpoint `.pth` encontrado em `{OUTPUTS_DIR}`. "
+        "Verifique se o modelo foi versionado na pasta `outputs/`."
     )
     st.stop()
 
-if not Path(ckpt_escolhido).is_file():
-    st.error(f"Checkpoint não encontrado: {ckpt_escolhido}")
-    st.stop()
+idx_padrao = selecionar_checkpoint_padrao(checkpoints)
+checkpoint_selecionado = st.selectbox(
+    "Checkpoint selecionado",
+    options=checkpoints,
+    index=idx_padrao,
+    format_func=lambda p: str(p.relative_to(BASE_DIR)).replace("\\", "/"),
+)
+
+acuracia_val = ler_acuracia_validacao(checkpoint_selecionado)
+if acuracia_val is not None:
+    st.caption(f"Acurácia de validação registrada no relatório: **{acuracia_val}**")
+
+classes, aviso_classes = carregar_classes()
+if aviso_classes:
+    st.warning(aviso_classes)
 
 try:
-    modelo = carregar_modelo(ckpt_escolhido, len(classes))
+    modelo, num_classes_ckpt = carregar_modelo(str(checkpoint_selecionado))
 except Exception as erro:
-    st.error(f"Não foi possível carregar o checkpoint: {erro}")
+    st.error(f"Erro ao carregar o checkpoint: {erro}")
     st.stop()
 
-dados_ref = carregar_metricas_referencia(ckpt_escolhido)
-acc_ref = extrair_acuracia_referencia(dados_ref)
-
-col_meta1, col_meta2, col_meta3, col_meta4 = st.columns(4)
-col_meta1.metric("Arquitetura", "MobileNetV2 (FT)")
-col_meta2.metric("Dispositivo / Input", "CPU / 128x128")
-col_meta3.metric("Classes ativas", str(len(classes)))
-col_meta4.metric("Acurácia de validação", acc_ref if acc_ref else "Indisponível")
-
-st.divider()
+if len(classes) != num_classes_ckpt:
+    st.warning(
+        f"Divergência no número de classes: o checkpoint espera **{num_classes_ckpt}**, "
+        f"mas a configuração atual carregou **{len(classes)}**. "
+        "A predição foi interrompida para evitar rótulos incorretos."
+    )
+    st.stop()
 
 arquivo = st.file_uploader(
-    "Envie uma imagem para inferência (JPG, JPEG ou PNG)",
+    "Envie uma imagem de felino selvagem (JPG, JPEG ou PNG)",
     type=["jpg", "jpeg", "png"],
 )
 
-imagem_rgb = None
 if arquivo is not None:
-    try:
-        imagem_rgb = Image.open(arquivo).convert("RGB")
-    except Exception:
-        st.error("Não foi possível abrir a imagem. Envie um arquivo JPG ou PNG válido.")
+    imagem = Image.open(arquivo)
+    st.image(imagem, caption="Imagem enviada", use_container_width=True)
 
-if imagem_rgb is not None:
-    largura, altura = imagem_rgb.size
+    # inferência sem gradiente no checkpoint selecionado
+    tensor_entrada = preprocessar_imagem(imagem)
+    with torch.no_grad():
+        logits = modelo(tensor_entrada)
+        probabilidades = torch.softmax(logits, dim=1)[0]
 
-    col_esq, col_dir = st.columns([1.15, 1])
-
-    with col_esq:
-        st.image(
-            imagem_rgb,
-            caption=f"Entrada: {largura}x{altura} px (convertida para 128x128 RGB)",
-            use_container_width=True,
-        )
-
-    with col_dir:
-        resultados = prever_imagem(imagem_rgb, modelo, classes)
-        top1_classe, top1_prob = resultados[0]
-        top2_classe, top2_prob = resultados[1] if len(resultados) > 1 else ("—", 0.0)
-        margem_top1_top2 = (top1_prob - top2_prob) * 100
-
-        st.subheader("Diagnóstico da Predição")
-        m1, m2 = st.columns(2)
-        m1.metric("Classe prevista (Top-1)", top1_classe, f"{top1_prob * 100:.2f}%")
-        m2.metric(
-            "Margem sobre Top-2",
-            f"+{margem_top1_top2:.2f} p.p.",
-            f"2º: {top2_classe} ({top2_prob * 100:.2f}%)",
-        )
-
-        st.write("**Top-3 hipóteses:**")
-        for idx, (nome, prob) in enumerate(resultados[:3], start=1):
-            st.write(f"{idx}. **{nome}** — {prob * 100:.2f}%")
-
-    st.divider()
-    st.subheader("Distribuição Completa de Probabilidades")
-    st.dataframe(
-        {
-            "Rank": list(range(1, len(resultados) + 1)),
-            "Classe": [nome for nome, _ in resultados],
-            "Probabilidade (%)": [round(prob * 100, 2) for _, prob in resultados],
-        },
-        use_container_width=True,
-        hide_index=True,
+    valores, indices = torch.topk(probabilidades, k=min(3, len(classes)))
+    top1_prob = float(valores[0]) * 100.0
+    top1_classe = classes[int(indices[0])]
+    margem = (
+        (float(valores[0]) - float(valores[1])) * 100.0 if len(valores) > 1 else top1_prob
     )
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Predição (Top-1)", top1_classe)
+    col2.metric("Confiança Top-1", f"{top1_prob:.2f}%")
+    col3.metric("Margem sobre Top-2", f"{margem:.2f} p.p.")
+
+    st.subheader("Top-3 predições")
+    for rank, (prob, idx) in enumerate(zip(valores, indices), start=1):
+        st.write(f"**{rank}. {classes[int(idx)]}** — {float(prob) * 100.0:.2f}%")
+
+    with st.expander("Distribuição completa de probabilidades"):
+        dados_dist = {
+            classes[i]: float(probabilidades[i]) * 100.0
+            for i in range(len(classes))
+        }
+        for classe, pct in sorted(dados_dist.items(), key=lambda x: x[1], reverse=True):
+            st.write(f"- {classe}: {pct:.2f}%")
